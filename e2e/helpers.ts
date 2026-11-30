@@ -24,8 +24,6 @@ export async function open(page: Page, route: string, settle = 1500) {
  * horizontally, vertical centre — line-height differences don't count).
  */
 export async function figmaDiffs(page: Page, texts: FigmaText[], offset = 54, tol = 3): Promise<string[]> {
-  // freeze the idle float so it can't shift anything while we measure
-  await page.addStyleTag({ content: '[data-testid="float-idle"]{transform:none!important}' })
   return page.evaluate(
     ({ texts, offset, tol }) => {
       const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase()

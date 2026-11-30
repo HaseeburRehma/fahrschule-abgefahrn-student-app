@@ -12,12 +12,9 @@ import { ChatCircleDots } from 'phosphor-react-native/src/icons/ChatCircleDots'
 import { Check } from 'phosphor-react-native/src/icons/Check'
 import { Clock } from 'phosphor-react-native/src/icons/Clock'
 import { FileText } from 'phosphor-react-native/src/icons/FileText'
-import { Fire } from 'phosphor-react-native/src/icons/Fire'
 import { GraduationCap } from 'phosphor-react-native/src/icons/GraduationCap'
 import { RoadHorizon } from 'phosphor-react-native/src/icons/RoadHorizon'
 import { SteeringWheel } from 'phosphor-react-native/src/icons/SteeringWheel'
-import { Target } from 'phosphor-react-native/src/icons/Target'
-import { Trophy } from 'phosphor-react-native/src/icons/Trophy'
 
 import { C, Card, ErrorState, HeroTitle, IconButton, IconTile, LoadingScreenSkeleton, Pill, Screen, T, useToast, PulseRing } from '@/components/ds'
 import { ProgressRing } from '@/components/home/progress-ring'
@@ -32,8 +29,6 @@ import { lessonHeading } from '@/components/schedule/helpers'
 import { getSupabase } from '@/lib/supabase/client'
 import { useRequestGuard } from '@/lib/use-request-guard'
 import { invalidateCache } from '@/lib/cache'
-
-const AMBER = '#FFC83D'
 
 export default function Home() {
   const { t, locale } = useTranslation()
@@ -149,7 +144,6 @@ export default function Home() {
   )
 
   const firstName = (profile?.first_name ?? '').trim()
-  const streak = profile?.streak_days ?? 0
 
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -196,27 +190,6 @@ export default function Home() {
           <View style={{ flex: 1 }}>
             <HeroTitle size="M" line1={t('home.v2.road1')} line2={t('home.v2.road2')} />
           </View>
-          {streak > 0 ? (
-            <Pressable
-              onPress={() => router.push('/streak' as any)}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t('quiz.v2.hud.streak', { n: streak })}
-              style={{
-                backgroundColor: C.surface,
-                borderRadius: 999,
-                paddingLeft: 10,
-                paddingRight: 12,
-                paddingVertical: 7,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 5,
-              }}
-            >
-              <Fire size={18} color={AMBER} weight="fill" />
-              <T variant="labelM">{String(streak)}</T>
-            </Pressable>
-          ) : null}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: narrow ? 12 : 16 }}>
           {/* small phones (< 360pt): smaller ring so "Theorieprüfung" never breaks mid-word */}
@@ -329,21 +302,6 @@ export default function Home() {
             title={t('home.v2.quick.chat')}
             body={t('home.v2.quick.chatBody')}
             onPress={() => router.push('/chat' as any)}
-          />
-        </View>
-        {/* Theorie-Quiz & Liga (Figma 09 / 11) */}
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <QuickTile
-            icon={Target}
-            title={t('quiz.v2.intro.title')}
-            body={t('quiz.v2.dailyGoal')}
-            onPress={() => router.push('/daily-goal' as any)}
-          />
-          <QuickTile
-            icon={Trophy}
-            title={t('quiz.v2.league')}
-            body={t('quiz.v2.badges')}
-            onPress={() => router.push('/league' as any)}
           />
         </View>
       </View>

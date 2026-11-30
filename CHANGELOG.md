@@ -6,6 +6,9 @@ Store versions (`expo.version`) are listed in brackets.
 
 ## [Unreleased]
 
+### Removed
+- Theorie-Quiz removed from the student app at the school's request: all 238 questions and their images, the quiz, Tagesziel, Streak, Liga and Abzeichen screens, the "Quiz zu diesem Thema" button, the Theorie-Quiz/Liga tiles on Home, the Liga/Abzeichen cards and the streak chips on Home and Fortschritt. Theory topics, learning goals and official sources stay. Past quiz rounds stay in the database, so the admin performance page still shows them.
+
 ### Security
 - Deactivated accounts lose access in the database immediately (restrictive RLS on every student table + documents storage, quiz and league functions). Before, only the app checked `is_active` on start-up. Login now says "account deactivated" instead of silently bouncing.
 - Students the school creates (admin "add student", website intake form) get an e-mail with a one-time link to choose a password. Before, these accounts had no password and nobody told the student.

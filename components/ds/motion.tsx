@@ -5,17 +5,14 @@
  *  - Strecke-Puls   → PulseRing on the current journey node
  *  - Streak-Puls    → PulseRing halo (120 → 176 around a 92 circle ≈ ×1.45)
  *  - Vollgas / Fortschritt → useFill: bars and rings fill up on appear
- *  - Maskottchen    → FloatIdle: mascot floats up 14 and back
- *  - Grünes Licht   → GreenLight overlay before a quiz starts ("LOS!")
  *
  * Everything respects the OS "Reduce Motion" setting (static end state).
  */
 
 import React, { useEffect, useRef, useState } from 'react'
-import { AccessibilityInfo, Animated, Easing, Platform, View, type StyleProp, type ViewStyle } from 'react-native'
+import { AccessibilityInfo, Animated, Easing, Platform, type StyleProp, type ViewStyle } from 'react-native'
 
-import { C, F } from './tokens'
-import { T } from './primitives'
+import { C } from './tokens'
 
 const NATIVE = Platform.OS !== 'web'
 
@@ -95,39 +92,6 @@ export function PulseRing({
   )
 }
 
-/** Gentle up-and-down float (Figma "Maskottchen": y 120 → 106). */
-export function FloatIdle({
-  children,
-  distance = 14,
-  duration = 2600,
-  style,
-}: {
-  children: React.ReactNode
-  distance?: number
-  duration?: number
-  style?: StyleProp<ViewStyle>
-}) {
-  const reduced = useReducedMotion()
-  const v = useRef(new Animated.Value(0)).current
-  useEffect(() => {
-    if (reduced) return
-    const half = duration / 2
-    const anim = Animated.loop(
-      Animated.sequence([
-        Animated.timing(v, { toValue: 1, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }),
-        Animated.timing(v, { toValue: 0, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }),
-      ]),
-    )
-    anim.start()
-    return () => anim.stop()
-  }, [v, duration, reduced])
-  return (
-    <Animated.View testID="float-idle" style={[style, { transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -distance] }) }] }]}>
-      {children}
-    </Animated.View>
-  )
-}
-
 /** Pop-in on mount (feedback mascot, result cards). */
 export function PopIn({ children, delay = 0, style }: { children: React.ReactNode; delay?: number; style?: StyleProp<ViewStyle> }) {
   const reduced = useReducedMotion()
@@ -168,68 +132,4 @@ export function useFill(target: number, duration = 900): Animated.Value {
     Animated.timing(v, { toValue: clamped, duration, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start()
   }, [v, clamped, duration, reduced])
   return v
-}
-
-/**
- * "Grünes Licht": three lamps light up one after another, then the light turns
- * green with "LOS!" and `onDone` fires. ~1.3s; immediate with reduced motion.
- */
-export function GreenLight({ onDone }: { onDone: () => void }) {
-  const reduced = useReducedMotion()
-  const [step, setStep] = useState(0) // 0..3 lamps lit, 4 = green
-  const done = useRef(false)
-  // keep the latest callback without restarting the sequence when the parent re-renders
-  const onDoneRef = useRef(onDone)
-  onDoneRef.current = onDone
-  useEffect(() => {
-    if (reduced) {
-      onDoneRef.current()
-      return
-    }
-    const timers = [250, 500, 750, 1000].map((ms, i) => setTimeout(() => setStep(i + 1), ms))
-    const end = setTimeout(() => {
-      if (!done.current) {
-        done.current = true
-        onDoneRef.current()
-      }
-    }, 1400)
-    return () => {
-      timers.forEach(clearTimeout)
-      clearTimeout(end)
-    }
-  }, [reduced])
-  if (reduced) return null
-  const green = step >= 4
-  return (
-    <View
-      testID="green-light"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', gap: 22 }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        {green ? <View style={{ width: 4, height: 64, borderRadius: 2, backgroundColor: C.brand }} /> : null}
-        <View style={{ width: 64, padding: 8, gap: 8, borderRadius: 20, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line }}>
-          {[0, 1, 2].map((i) => {
-            const lit = green ? i === 2 : step > i
-            const color = green ? C.brand : '#3B3F3B'
-            return (
-              <View
-                key={i}
-                testID="green-light-lamp"
-                style={[
-                  { width: 48, height: 48, borderRadius: 24, backgroundColor: lit ? (green ? C.brand : '#5A5E5A') : '#2A2D2A' },
-                  lit && green ? { shadowColor: color, shadowOpacity: 0.8, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } } : null,
-                ]}
-              />
-            )
-          })}
-        </View>
-        {green ? <View style={{ width: 4, height: 64, borderRadius: 2, backgroundColor: C.brand }} /> : null}
-      </View>
-      <T style={{ fontFamily: F.black, fontSize: 34, opacity: green ? 1 : 0 }} color={C.brand}>
-        LOS!
-      </T>
-    </View>
-  )
 }

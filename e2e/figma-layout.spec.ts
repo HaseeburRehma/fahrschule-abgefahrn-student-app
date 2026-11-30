@@ -134,46 +134,6 @@ const SCREENS: Screen[] = [
       ['Geburtsdatum', 24, 536, 114, 18],
     ],
   },
-  {
-    // bottom-anchored card: same distance from the bottom edge as the 844pt frame → offset 0
-    route: '/quiz/6',
-    frame: '09/Quiz Intro',
-    offset: 0,
-    texts: [
-      ['Theorie-Quiz', 36, 611, 318, 31, 'center'],
-      ['Schaffst du alle 10 Fragen am Stück?', 36, 655, 318, 17, 'center'],
-      ['Fragen', 67, 723, 38, 13, 'center'],
-      ['Leben', 178, 723, 34, 13, 'center'],
-      ['Punkte', 285, 723, 38, 13, 'center'],
-      ['Quiz starten', 144, 776, 102, 19, 'center'],
-    ],
-  },
-  {
-    route: '/streak',
-    frame: '09/Streak',
-    offset: 0,
-    texts: [
-      ['Mo', 60, 734, 17, 13, 'center'],
-      ['Di', 106, 734, 11, 13, 'center'],
-      ['Mi', 146, 734, 13, 13, 'center'],
-      ['Do', 188, 734, 15, 13, 'center'],
-      ['Fr', 232, 734, 11, 13, 'center'],
-      ['Sa', 272, 734, 14, 13, 'center'],
-      ['So', 314, 734, 15, 13, 'center'],
-      ['Weiter so!', 153, 776, 84, 19, 'center'],
-    ],
-  },
-  {
-    // the app adds a back button above the Figma content (−42pt vs the frame)
-    route: '/daily-goal',
-    frame: 'DE/Tagesziel',
-    offset: 12,
-    texts: [
-      ['LEKTIONEN', 159, 728, 72, 16, 'center'],
-      ['Mo', 20, 910, 20, 16, 'center'],
-      ['So', 343, 910, 16, 16, 'center'],
-    ],
-  },
 ]
 
 for (const s of SCREENS) {
@@ -188,29 +148,10 @@ test('Figma: no horizontal overflow from 320 to 430pt', async ({ page }) => {
   test.setTimeout(4 * 60_000)
   for (const width of [320, 375, 390, 430]) {
     await page.setViewportSize({ width, height: 844 })
-    for (const route of ['/home', '/progress', '/quiz/6', '/streak', '/daily-goal', '/exams', '/profile']) {
+    for (const route of ['/home', '/progress', '/exams', '/profile']) {
       await open(page, route, 800)
       const sw = await page.evaluate(() => document.documentElement.scrollWidth)
       expect(sw, `${route} at ${width}pt`).toBeLessThanOrEqual(width)
     }
   }
-})
-
-test('iPad: the app column holds the mascot stage and the Tagesziel band', async ({ page }) => {
-  // the app is a centred column of at most 672pt (APP_MAX_WIDTH); art must be laid out in it
-  await page.setViewportSize({ width: 1032, height: 1376 })
-  const columnCentre = 1032 / 2
-  for (const route of ['/quiz/6', '/streak']) {
-    await open(page, route, 1500)
-    const lion = await page.getByTestId('float-idle').first().evaluate((el) => {
-      const r = el.getBoundingClientRect()
-      return r.left + r.width / 2
-    })
-    expect(Math.abs(lion - columnCentre), `${route}: lion centre ${lion}`).toBeLessThan(4)
-  }
-  await open(page, '/daily-goal', 1500)
-  const sw = await page.evaluate(() => document.documentElement.scrollWidth)
-  expect(sw).toBeLessThanOrEqual(1032)
-  const band = await page.getByTestId('float-idle').first().evaluate((el) => el.parentElement!.getBoundingClientRect().width)
-  expect(band).toBeLessThanOrEqual(672 - 40 + 1)
 })
