@@ -6,6 +6,8 @@ Store versions (`expo.version`) are listed in brackets.
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-11-30 (store: 1.0.2; quiz removal also as OTA on 1.0.1)
+
 ### Removed
 - Theorie-Quiz removed from the student app at the school's request: all 238 questions and their images, the quiz, Tagesziel, Streak, Liga and Abzeichen screens, the "Quiz zu diesem Thema" button, the Theorie-Quiz/Liga tiles on Home, the Liga/Abzeichen cards and the streak chips on Home and Fortschritt. Theory topics, learning goals and official sources stay. Past quiz rounds stay in the database, so the admin performance page still shows them.
 
