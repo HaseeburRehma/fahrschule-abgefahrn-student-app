@@ -276,7 +276,7 @@ export function buildInviteEmail(m: InviteMailInput): { subject: string; html: s
   const text = [
     hiDe,
     '',
-    `${m.schoolName} lädt dich in die Fahrschul-App ein: Theorie lernen, Quiz üben, Fahrstunden und Prüfungstermine im Blick.`,
+    `${m.schoolName} lädt dich in die Fahrschul-App ein: Theorie lernen, Fahrstunden und Prüfungstermine im Blick.`,
     '',
     `Dein persönlicher Code: ${m.code}`,
     '',
@@ -308,7 +308,7 @@ export function buildInviteEmail(m: InviteMailInput): { subject: string; html: s
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#141414;border:1px solid #262626;border-radius:20px">
 <tr><td style="padding:28px 24px">
 <p style="margin:0 0 12px;font-size:18px;font-weight:700">${e(hiDe)}</p>
-<p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#D4D4D4">${e(m.schoolName)} lädt dich in die Fahrschul-App ein: Theorie lernen, Quiz üben, Fahrstunden und Prüfungstermine im Blick.</p>
+<p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#D4D4D4">${e(m.schoolName)} lädt dich in die Fahrschul-App ein: Theorie lernen, Fahrstunden und Prüfungstermine im Blick.</p>
 <p style="margin:0 0 6px;font-size:13px;color:#A3A3A3">Dein persönlicher Code</p>
 <p style="margin:0 0 20px;font-size:28px;font-weight:800;letter-spacing:3px;color:#00FF24;font-family:Menlo,Consolas,monospace">${e(m.code)}</p>
 <p style="margin:0 0 8px;font-size:15px;font-weight:700">So geht’s</p>
@@ -352,7 +352,7 @@ export function buildAccessEmail(m: AccessMailInput): { subject: string; html: s
   const text = [
     hiDe,
     '',
-    `${m.schoolName} hat dir ein Konto in der Fahrschul-App angelegt: Theorie lernen, Quiz üben, Fahrstunden und Prüfungstermine im Blick.`,
+    `${m.schoolName} hat dir ein Konto in der Fahrschul-App angelegt: Theorie lernen, Fahrstunden und Prüfungstermine im Blick.`,
     '',
     'Wähle jetzt dein Passwort (der Link gilt 1 Stunde):',
     m.link,
@@ -382,7 +382,7 @@ export function buildAccessEmail(m: AccessMailInput): { subject: string; html: s
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#141414;border:1px solid #262626;border-radius:20px">
 <tr><td style="padding:28px 24px">
 <p style="margin:0 0 12px;font-size:18px;font-weight:700">${e(hiDe)}</p>
-<p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#D4D4D4">${e(m.schoolName)} hat dir ein Konto in der Fahrschul-App angelegt: Theorie lernen, Quiz üben, Fahrstunden und Prüfungstermine im Blick.</p>
+<p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#D4D4D4">${e(m.schoolName)} hat dir ein Konto in der Fahrschul-App angelegt: Theorie lernen, Fahrstunden und Prüfungstermine im Blick.</p>
 <p style="margin:0 0 16px">${btn(m.link, 'Passwort festlegen')}</p>
 <p style="margin:0 0 20px;font-size:13px;color:#A3A3A3">Der Link gilt 1 Stunde. Danach meldest du dich in der App mit <strong style="color:#F5F5F5">${e(m.email)}</strong> und deinem Passwort an.</p>
 <p style="margin:0 0 16px">${btn(m.appStoreUrl, 'App Store', false)}${btn(m.playStoreUrl, 'Google Play', false)}</p>
