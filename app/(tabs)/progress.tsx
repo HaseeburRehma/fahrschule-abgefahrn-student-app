@@ -8,17 +8,15 @@ import type { Icon as PhosphorIcon } from 'phosphor-react-native'
 import { BookOpen } from 'phosphor-react-native/src/icons/BookOpen'
 import { Car } from 'phosphor-react-native/src/icons/Car'
 import { Check } from 'phosphor-react-native/src/icons/Check'
-import { Fire } from 'phosphor-react-native/src/icons/Fire'
 import { GraduationCap } from 'phosphor-react-native/src/icons/GraduationCap'
 import { LockSimple } from 'phosphor-react-native/src/icons/LockSimple'
-import { Medal } from 'phosphor-react-native/src/icons/Medal'
 import { Minus } from 'phosphor-react-native/src/icons/Minus'
 import { Plus } from 'phosphor-react-native/src/icons/Plus'
 import { RoadHorizon } from 'phosphor-react-native/src/icons/RoadHorizon'
 import { SteeringWheel } from 'phosphor-react-native/src/icons/SteeringWheel'
 import { Trophy } from 'phosphor-react-native/src/icons/Trophy'
 
-import { C, Card, ErrorState, HeroTitle, IconTile, LoadingScreenSkeleton, Screen, T, useToast, PulseRing } from '@/components/ds'
+import { C, Card, ErrorState, HeroTitle, LoadingScreenSkeleton, Screen, T, useToast, PulseRing } from '@/components/ds'
 import { ProgressBar } from '@/components/home/progress-ring'
 import { SpecialDrivesSheet } from '@/components/home/special-drives-sheet'
 import {
@@ -166,7 +164,6 @@ export default function ProgressScreen() {
     )
   }
 
-  const streak = profile?.streak_days ?? 0
   const cls = (profile?.license_class ?? '').trim() || 'B'
 
   return (
@@ -194,25 +191,6 @@ export default function ProgressScreen() {
             <T variant="bodyS" color={C.muted}>{t('progress.v2.overall')}</T>
             <T variant="displayL" color={C.brand}>{`${journey.percent}%`}</T>
           </View>
-          {streak > 0 ? (
-            <View
-              style={{
-                backgroundColor: C.surface,
-                borderRadius: 999,
-                paddingLeft: 12,
-                paddingRight: 14,
-                paddingVertical: 9,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-              }}
-            >
-              <Fire size={20} color={AMBER} weight="fill" />
-              <T variant="labelL">
-                {streak === 1 ? t('progress.v2.streakDay') : t('progress.v2.streakDays', { n: streak })}
-              </T>
-            </View>
-          ) : null}
         </View>
         <ProgressBar value={journey.percent / 100} />
         <T variant="bodyS" color={C.muted}>
@@ -280,18 +258,6 @@ export default function ProgressScreen() {
             </View>
           )
         })}
-      </View>
-
-      {/* Gamification shortcuts (Figma 09: Liga / Abzeichen) — below the Fahrplan so the Figma layout above stays intact */}
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Card radius={20} padding={14} onPress={() => router.push('/league' as any)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <IconTile icon={Trophy} size={36} iconSize={20} radius={12} />
-          <T variant="titleM" style={{ flex: 1 }} numberOfLines={1}>{t('quiz.v2.league')}</T>
-        </Card>
-        <Card radius={20} padding={14} onPress={() => router.push('/badges' as any)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <IconTile icon={Medal} size={36} iconSize={20} radius={12} />
-          <T variant="titleM" style={{ flex: 1 }} numberOfLines={1}>{t('quiz.v2.badges')}</T>
-        </Card>
       </View>
 
       <SpecialDrivesSheet visible={sheet} onClose={() => setSheet(false)} />
