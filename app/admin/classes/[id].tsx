@@ -53,7 +53,11 @@ export default function ClassDetail() {
   const [students, setStudents] = useState<Profile[]>([])
   const [enrolled, setEnrolled] = useState<string[]>([])
   const [topics, setTopics] = useState<TheoryTopic[]>([])
-  const [attendance, setAttendance] = useState<{ yes: number; no: number }>({ yes: 0, no: 0 })
+  const [attendance, setAttendance] = useState<{ yes: number; no: number; attendingIds: string[] }>({
+    yes: 0,
+    no: 0,
+    attendingIds: [],
+  })
   const [pending, setPending] = useState<string | null>(null)
 
   // edit form
@@ -218,6 +222,28 @@ export default function ClassDetail() {
             </Text>
           </Card>
         )}
+
+        {/* who saved a spot in the student Theorieplan ("Platz sichern") */}
+        <Card>
+          <Text className="text-sm font-m-bold text-neutral-300">{t('admin.spotList', { n: attendance.yes })}</Text>
+          {attendance.attendingIds.length === 0 ? (
+            <Text className="font-m-regular mt-1 text-sm text-neutral-500">{t('admin.spotNone')}</Text>
+          ) : (
+            <View className="mt-2 gap-1">
+              {attendance.attendingIds.map((sid) => {
+                const s = students.find((x) => x.id === sid)
+                return (
+                  <View key={sid} className="flex-row items-center gap-2">
+                    <Check size={14} color="#00FF24" />
+                    <Text className="font-m-regular flex-1 text-neutral-100" numberOfLines={1}>
+                      {s ? displayName(s) || s.email : '—'}
+                    </Text>
+                  </View>
+                )
+              })}
+            </View>
+          )}
+        </Card>
 
         <View className="flex-row items-center justify-between">
           <Text className="text-sm font-m-bold text-neutral-300">

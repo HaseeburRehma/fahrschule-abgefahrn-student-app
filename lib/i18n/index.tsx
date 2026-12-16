@@ -219,6 +219,10 @@ const DE: Dict = {
   'schedule.rsvp': 'Teilnahme?',
   'schedule.addCalendar': 'Zum Kalender',
   'admin.attendance': '{yes} Zusagen · {no} Absagen',
+  'admin.spots': '{n} Platz gesichert',
+  'admin.spotsMany': '{n} Plätze gesichert',
+  'admin.spotList': 'Kommen ({n})',
+  'admin.spotNone': 'Noch hat niemand einen Platz gesichert.',
   // Biometric
   'settings.biometric': 'App-Sperre (Face ID / Fingerabdruck)',
   // Chat
@@ -470,6 +474,10 @@ const EN: Dict = {
   'schedule.rsvp': 'Attending?',
   'schedule.addCalendar': 'Add to calendar',
   'admin.attendance': '{yes} yes · {no} no',
+  'admin.spots': '{n} spot saved',
+  'admin.spotsMany': '{n} spots saved',
+  'admin.spotList': 'Coming ({n})',
+  'admin.spotNone': 'Nobody has saved a spot yet.',
   'settings.biometric': 'App lock (Face ID / fingerprint)',
   'home.messages': 'Messages',
   'chat.title': 'Messages',

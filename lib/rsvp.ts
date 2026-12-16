@@ -22,7 +22,8 @@ export async function setRsvp(
   classId: string,
   attending: boolean,
 ): Promise<void> {
-  invalidateCache('rsvp:')
+  // a saved spot also shows the lesson under Termine (see fetchMyClasses)
+  invalidateCache('rsvp:', 'classes:')
   const { error } = await getSupabase()
     .from('class_rsvp')
     .upsert(
@@ -37,17 +38,29 @@ export async function setRsvp(
   if (error) throw error
 }
 
-/** Attendance summary for a class (admin view). */
+/** Attendance for a class (admin view): counts plus who saved a spot. */
 export async function fetchClassAttendance(
   classId: string,
-): Promise<{ yes: number; no: number }> {
+): Promise<{ yes: number; no: number; attendingIds: string[] }> {
   const { data, error } = await getSupabase()
     .from('class_rsvp')
-    .select('attending')
+    .select('student_id, attending')
     .eq('class_id', classId)
   if (error) throw error
-  let yes = 0
   let no = 0
-  for (const r of (data ?? []) as any[]) r.attending ? yes++ : no++
-  return { yes, no }
+  const attendingIds: string[] = []
+  for (const r of (data ?? []) as any[]) r.attending ? attendingIds.push(r.student_id) : no++
+  return { yes: attendingIds.length, no, attendingIds }
+}
+
+/** Saved spots per class (admin list): classId → number of students coming. */
+export async function fetchSpotCounts(): Promise<Map<string, number>> {
+  const { data, error } = await getSupabase()
+    .from('class_rsvp')
+    .select('class_id')
+    .eq('attending', true)
+  if (error) throw error
+  const m = new Map<string, number>()
+  for (const r of (data ?? []) as any[]) m.set(r.class_id, (m.get(r.class_id) ?? 0) + 1)
+  return m
 }

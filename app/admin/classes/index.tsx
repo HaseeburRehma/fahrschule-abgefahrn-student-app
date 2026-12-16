@@ -7,6 +7,7 @@ import { Plus } from 'phosphor-react-native/src/icons/Plus'
 
 import { useTranslation } from '@/lib/i18n'
 import { createClass, fetchClasses, fetchTopics } from '@/lib/admin'
+import { fetchSpotCounts } from '@/lib/rsvp'
 import { formatDateTime, parseLocalDateTime } from '@/lib/format'
 import { Button, Card, ErrorText, TextField } from '@/components/ui'
 import { TopicPicker } from '@/components/admin-pickers'
@@ -33,12 +34,18 @@ export default function ClassesAdmin() {
   const [topicId, setTopicId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [spots, setSpots] = useState<Map<string, number>>(new Map())
 
   const load = useCallback(async () => {
     try {
-      const [c, tp] = await Promise.all([fetchClasses(), fetchTopics()])
+      const [c, tp, sp] = await Promise.all([
+        fetchClasses(),
+        fetchTopics(),
+        fetchSpotCounts().catch(() => new Map<string, number>()),
+      ])
       setClasses(c)
       setTopics(tp)
+      setSpots(sp)
     } catch {}
   }, [])
 
@@ -163,6 +170,11 @@ export default function ClassesAdmin() {
                   {formatDateTime(c.starts_at, locale)}
                   {c.location ? ` • ${c.location}` : ''}
                 </Text>
+                {(spots.get(c.id) ?? 0) > 0 ? (
+                  <Text className="font-m-semibold mt-0.5 text-xs text-brand">
+                    {t(spots.get(c.id) === 1 ? 'admin.spots' : 'admin.spotsMany', { n: spots.get(c.id) ?? 0 })}
+                  </Text>
+                ) : null}
               </View>
               <ChevronRight size={20} color="#9CA3AF" />
             </Pressable>
