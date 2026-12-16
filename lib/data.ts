@@ -55,15 +55,21 @@ export function fetchMyClasses(studentId: string): Promise<TheoryClass[]> {
   return cached(`classes:${studentId}`, 60000, () => _fetchMyClasses(studentId)).then((a) => [...a])
 }
 
+/** Classes the student is enrolled in plus those they saved a spot for in the Theorieplan. */
 async function _fetchMyClasses(studentId: string): Promise<TheoryClass[]> {
-  const { data, error } = await getSupabase()
-    .from('class_enrollments')
-    .select('theory_classes(*)')
-    .eq('student_id', studentId)
-  if (error) throw error
-  return ((data ?? []) as any[])
-    .map((r) => r.theory_classes as TheoryClass)
-    .filter(Boolean)
+  const db = getSupabase()
+  const [enrolled, saved] = await Promise.all([
+    db.from('class_enrollments').select('theory_classes(*)').eq('student_id', studentId),
+    db.from('class_rsvp').select('theory_classes(*)').eq('student_id', studentId).eq('attending', true),
+  ])
+  if (enrolled.error) throw enrolled.error
+  if (saved.error) throw saved.error
+  const byId = new Map<string, TheoryClass>()
+  for (const r of [...(enrolled.data ?? []), ...(saved.data ?? [])] as any[]) {
+    const c = r.theory_classes as TheoryClass | null
+    if (c && !byId.has(c.id)) byId.set(c.id, c)
+  }
+  return [...byId.values()]
 }
 
 /** Theorieplan: all theory lessons of the school from today on (RLS: readable by every signed-in user). */
