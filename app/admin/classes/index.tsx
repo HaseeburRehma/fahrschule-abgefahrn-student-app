@@ -11,6 +11,7 @@ import { formatDateTime, parseLocalDateTime } from '@/lib/format'
 import { Button, Card, ErrorText, TextField } from '@/components/ui'
 import { TopicPicker } from '@/components/admin-pickers'
 import type { TheoryClass, TheoryTopic } from '@/lib/types'
+import { classTitlesForTopic, defaultEndIso } from '@/lib/theory-plan'
 
 function notify(msg: string) {
   if (Platform.OS === 'web') window.alert(msg)
@@ -47,6 +48,18 @@ export default function ClassesAdmin() {
     }, [load]),
   )
 
+  /** Picking a topic fills in both titles unless the office typed their own. */
+  function pickTopic(id: string | null) {
+    const prev = topics.find((x) => x.id === topicId)
+    const prevAuto = prev ? classTitlesForTopic(prev) : null
+    setTopicId(id)
+    const next = topics.find((x) => x.id === id)
+    if (!next) return
+    const auto = classTitlesForTopic(next)
+    if (!titleDe.trim() || titleDe === prevAuto?.de) setTitleDe(auto.de)
+    if (!titleEn.trim() || titleEn === prevAuto?.en) setTitleEn(auto.en)
+  }
+
   async function create() {
     setError(null)
     if (!titleDe.trim() || !titleEn.trim()) {
@@ -64,6 +77,7 @@ export default function ClassesAdmin() {
         title_de: titleDe.trim(),
         title_en: titleEn.trim(),
         starts_at: iso,
+        ends_at: defaultEndIso(iso),
         location: location.trim() || null,
         topic_id: topicId,
       })
@@ -110,7 +124,7 @@ export default function ClassesAdmin() {
               label={t('admin.startsAt')}
               value={startsAt}
               onChangeText={setStartsAt}
-              placeholder="2026-08-20 18:30"
+              placeholder="21.12.2026 17:00"
               hint={t('admin.startsAtHint')}
               autoCapitalize="none"
             />
@@ -123,7 +137,7 @@ export default function ClassesAdmin() {
               <Text className="text-sm font-m-bold text-neutral-300">
                 {t('admin.topic')}
               </Text>
-              <TopicPicker topics={topics} selected={topicId} onSelect={setTopicId} />
+              <TopicPicker topics={topics} selected={topicId} onSelect={pickTopic} />
             </View>
             <ErrorText>{error}</ErrorText>
             <Button label={t('admin.createClass')} onPress={create} loading={busy} />

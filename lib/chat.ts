@@ -101,3 +101,17 @@ export async function fetchConversations(): Promise<Conversation[]> {
   }
   return [...byStudent.values()]
 }
+
+/**
+ * Unread messages for the signed-in user: from the school (student) or from students
+ * (admin). RLS limits a student to their own thread.
+ */
+export async function fetchUnreadCount(isAdmin: boolean): Promise<number> {
+  const { count, error } = await getSupabase()
+    .from('chat_messages')
+    .select('id', { count: 'exact', head: true })
+    .eq('from_admin', !isAdmin)
+    .is('read_at', null)
+  if (error) throw error
+  return count ?? 0
+}

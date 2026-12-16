@@ -17,7 +17,8 @@ import React, {
 } from 'react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
-import { getSupabase } from '@/lib/supabase/client'
+import { getSupabase, readStoredSession } from '@/lib/supabase/client'
+import { startupSession } from '@/lib/auth/startup-session'
 import { withTimeout } from '@/lib/async'
 import { normalizeRole, isAdmin as roleIsAdmin } from '@/lib/rbac/permissions'
 import type { Profile, UserRole } from '@/lib/types'
@@ -155,24 +156,32 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         else setProfileLoading(false)
       } else if (!uid) {
         clearAllProfileCaches()
-      } else if (uid && (event === 'USER_UPDATED' || event === 'SIGNED_IN')) {
-        // Same user — refresh quietly (token refreshes don't touch the profile).
+      } else if (
+        uid &&
+        (event === 'USER_UPDATED' || event === 'SIGNED_IN' || (event === 'TOKEN_REFRESHED' && freshFor.current !== uid))
+      ) {
+        // Same user — refresh quietly. Token refreshes only reload a profile that could not
+        // be loaded yet (offline start that just came back online).
         defer(() => loadProfile(uid))
       }
     }
 
-    withTimeout(supabase.auth.getSession(), SESSION_TIMEOUT_MS)
-      .then(({ data }: any) => apply(data?.session ?? null, 'INITIAL_SESSION'))
-      .catch(() => {
-        // Storage/refresh failure or hang: fall back to signed-out so the app never
-        // sticks on the splash. A late INITIAL_SESSION/SIGNED_IN event still signs in.
-        if (mounted && activeUserId.current === null) {
-          setSession(null)
-          setLoading(false)
-        }
-      })
+    // Offline / slow start: keep the login saved on the phone instead of showing the
+    // login screen. Never sticks on the splash: no session → signed-out after the timeout,
+    // and a late SIGNED_IN event still signs in.
+    startupSession(() => withTimeout(supabase.auth.getSession(), SESSION_TIMEOUT_MS), readStoredSession).then(
+      (s) => {
+        if (s) apply(s, 'INITIAL_SESSION')
+        else if (activeUserId.current === null) apply(null, 'INITIAL_SESSION')
+      },
+    )
 
-    const { data: sub } = supabase.auth.onAuthStateChange((event, s: any) => apply(s ?? null, event))
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s: any) => {
+      // The start state comes from startupSession() above, which knows about offline
+      // starts; an empty INITIAL_SESSION from a failed refresh must not sign out.
+      if (event === 'INITIAL_SESSION' && !s) return
+      apply(s ?? null, event)
+    })
 
     return () => {
       mounted = false

@@ -66,6 +66,24 @@ async function _fetchMyClasses(studentId: string): Promise<TheoryClass[]> {
     .filter(Boolean)
 }
 
+/** Theorieplan: all theory lessons of the school from today on (RLS: readable by every signed-in user). */
+export function fetchTheoryPlan(): Promise<TheoryClass[]> {
+  return cached('theory-plan', 60000, () => _fetchTheoryPlan()).then((a) => [...a])
+}
+
+async function _fetchTheoryPlan(): Promise<TheoryClass[]> {
+  const since = new Date()
+  since.setHours(0, 0, 0, 0)
+  const { data, error } = await getSupabase()
+    .from('theory_classes')
+    .select('*')
+    .gte('starts_at', since.toISOString())
+    .order('starts_at', { ascending: true })
+    .limit(300)
+  if (error) throw error
+  return (data ?? []) as TheoryClass[]
+}
+
 export function splitByTime(classes: TheoryClass[], now = new Date()) {
   const upcoming: TheoryClass[] = []
   const past: TheoryClass[] = []

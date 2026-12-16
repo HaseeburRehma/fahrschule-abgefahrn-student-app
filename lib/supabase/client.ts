@@ -18,8 +18,9 @@
 import 'react-native-url-polyfill/auto'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { Platform } from 'react-native'
+import { AppState, Platform } from 'react-native'
 import Constants from 'expo-constants'
+import { parseStoredSession } from '@/lib/auth/startup-session'
 
 const SupabaseStorage = AsyncStorage
 
@@ -114,5 +115,21 @@ export function getSupabase(): AppSupabase {
     },
     global: { fetch: fetchWithTimeout },
   })
+  // Phones: timers stop while the app sleeps in the background. Refresh the login only
+  // while the app is in front, and right away when it comes back (Supabase's React
+  // Native guidance), so a student opening the app after days stays signed in.
+  if (Platform.OS !== 'web') {
+    const auth = (cached as any).auth
+    AppState.addEventListener('change', (state) => {
+      if (state === 'active') auth.startAutoRefresh()
+      else auth.stopAutoRefresh()
+    })
+  }
   return cached as unknown as AppSupabase
+}
+
+/** The login saved on this device, read straight from storage (see lib/auth/startup-session). */
+export async function readStoredSession(): Promise<any | null> {
+  const key = (getSupabase().auth as any).storageKey as string | undefined
+  return key ? parseStoredSession(await SupabaseStorage.getItem(key)) : null
 }

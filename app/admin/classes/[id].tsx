@@ -19,6 +19,7 @@ import {
 import { displayName } from '@/lib/data'
 import { fetchClassAttendance } from '@/lib/rsvp'
 import { formatDateTime, parseLocalDateTime } from '@/lib/format'
+import { classTitlesForTopic, defaultEndIso } from '@/lib/theory-plan'
 import { Button, Card, ErrorText, Loader, TextField } from '@/components/ui'
 import { TopicPicker } from '@/components/admin-pickers'
 import type { Profile, TheoryClass, TheoryTopic } from '@/lib/types'
@@ -40,7 +41,7 @@ function confirmMsg(msg: string): Promise<boolean> {
 function toLocalInput(iso: string): string {
   const d = new Date(iso)
   const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+  return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`
 }
 
 export default function ClassDetail() {
@@ -111,6 +112,18 @@ export default function ClassDetail() {
     }
   }
 
+  /** Picking a topic fills in both titles unless the office typed their own. */
+  function pickTopic(next: string | null) {
+    const prev = topics.find((x) => x.id === topicId)
+    const prevAuto = prev ? classTitlesForTopic(prev) : null
+    setTopicId(next)
+    const tp = topics.find((x) => x.id === next)
+    if (!tp) return
+    const auto = classTitlesForTopic(tp)
+    if (!titleDe.trim() || titleDe === prevAuto?.de) setTitleDe(auto.de)
+    if (!titleEn.trim() || titleEn === prevAuto?.en) setTitleEn(auto.en)
+  }
+
   async function saveEdit() {
     if (!id) return
     setError(null)
@@ -129,6 +142,7 @@ export default function ClassDetail() {
         title_de: titleDe.trim(),
         title_en: titleEn.trim(),
         starts_at: iso,
+        ends_at: defaultEndIso(iso, cls),
         location: location.trim() || null,
         topic_id: topicId,
       })
@@ -187,7 +201,7 @@ export default function ClassDetail() {
             <TextField label={t('admin.location')} value={location} onChangeText={setLocation} />
             <View className="gap-2">
               <Text className="text-sm font-m-bold text-neutral-300">{t('admin.topic')}</Text>
-              <TopicPicker topics={topics} selected={topicId} onSelect={setTopicId} />
+              <TopicPicker topics={topics} selected={topicId} onSelect={pickTopic} />
             </View>
             <ErrorText>{error}</ErrorText>
             <Button label={t('common.save')} onPress={saveEdit} loading={busy} />

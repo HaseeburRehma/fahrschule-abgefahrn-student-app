@@ -8,6 +8,7 @@ import { RefreshControl, View } from 'react-native'
 import { Pressable } from '@/components/ds/pressable'
 import { router, useFocusEffect } from 'expo-router'
 import { BookOpen } from 'phosphor-react-native/src/icons/BookOpen'
+import { CalendarDots } from 'phosphor-react-native/src/icons/CalendarDots'
 import { CaretRight } from 'phosphor-react-native/src/icons/CaretRight'
 import { Check } from 'phosphor-react-native/src/icons/Check'
 import { LockSimple } from 'phosphor-react-native/src/icons/LockSimple'
@@ -15,9 +16,11 @@ import { LockSimple } from 'phosphor-react-native/src/icons/LockSimple'
 import { C, EmptyState, ErrorState, PageHeader, Screen, Skeleton, T, useToast } from '@/components/ds'
 import { useTranslation } from '@/lib/i18n'
 import { useUser } from '@/lib/user-context'
-import { fetchMyDoneTopics, fetchTheoryTopics } from '@/lib/data'
+import { fetchMyDoneTopics, fetchTheoryPlan, fetchTheoryTopics } from '@/lib/data'
+import { upcomingByDay } from '@/lib/theory-plan'
+import { hhmm, shortDate } from '@/components/theory/dates'
 import { topicTitle } from '@/lib/theory-content'
-import type { TheoryTopic } from '@/lib/types'
+import type { TheoryClass, TheoryTopic } from '@/lib/types'
 import { useRequestGuard } from '@/lib/use-request-guard'
 import { invalidateCache } from '@/lib/cache'
 import { OfficialSourcesNote } from '@/components/theory/official-sources'
@@ -31,6 +34,7 @@ export default function TheoryScreen() {
 
   const [topics, setTopics] = useState<TheoryTopic[]>([])
   const [done, setDone] = useState<Set<string>>(new Set())
+  const [nextClass, setNextClass] = useState<TheoryClass | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState(false)
@@ -42,13 +46,16 @@ export default function TheoryScreen() {
   const load = useCallback(async (): Promise<boolean> => {
     const req = guard.begin()
     try {
-      const [rows, doneSet] = await Promise.all([
+      const [rows, doneSet, plan] = await Promise.all([
         fetchTheoryTopics(),
         uid ? fetchMyDoneTopics(uid) : Promise.resolve(new Set<string>()),
+        // the plan card is extra: never fail the whole tab over it
+        fetchTheoryPlan().catch(() => [] as TheoryClass[]),
       ])
       if (!guard.isCurrent(req)) return true
       setTopics(rows.filter((r) => r && r.id))
       setDone(doneSet)
+      setNextClass(upcomingByDay(plan)[0]?.items[0] ?? null)
       setError(false)
       loadedOnce.current = true
       return true
@@ -128,6 +135,15 @@ export default function TheoryScreen() {
     <Screen tabBar glow={-90} gap={14} contentStyle={{ paddingTop: 6 }} refreshControl={refresh}>
       <PageHeader title={t('theory.v2.title')} subtitle={t('theory.v2.subtitle', { total: total || 14 })} />
 
+      <PlanCard
+        subtitle={
+          nextClass
+            ? t('theory.v2.plan.next', { date: shortDate(new Date(nextClass.starts_at), locale), time: hhmm(new Date(nextClass.starts_at)) })
+            : t('theory.v2.plan.open')
+        }
+        title={t('theory.v2.plan.title')}
+      />
+
       {total === 0 ? (
         <EmptyState icon={BookOpen} title={t('theory.v2.empty.title')} body={t('theory.v2.empty.body')} />
       ) : (
@@ -192,6 +208,39 @@ export default function TheoryScreen() {
 
       <OfficialSourcesNote />
     </Screen>
+  )
+}
+
+/** Theorieplan entry point: next lesson at a glance, opens the full plan. */
+function PlanCard({ title, subtitle }: { title: string; subtitle: string }) {
+  return (
+    <Pressable
+      onPress={() => router.push('/theory/plan' as any)}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${subtitle}`}
+      style={({ pressed }) => [
+        {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 14,
+          padding: 14,
+          borderRadius: 18,
+          backgroundColor: C.card,
+          borderWidth: 1,
+          borderColor: C.lineGreen,
+        },
+        pressed ? { opacity: 0.85 } : null,
+      ]}
+    >
+      <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: C.tile, alignItems: 'center', justifyContent: 'center' }}>
+        <CalendarDots size={22} color={C.brand} weight="fill" />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T variant="titleM">{title}</T>
+        <T variant="caption" color={C.brand}>{subtitle}</T>
+      </View>
+      <CaretRight size={20} color={C.dim} />
+    </Pressable>
   )
 }
 
