@@ -21,6 +21,153 @@
       "via": "metro (bundler, build time only)",
       "reason": "Same as above (ICNS parser, build time only).",
       "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-25mm-r35j-6hgm",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Only @expo/cli uses tar, to unpack Expo templates and npm tarballs on the developer's or build machine; it never ships in the app or runs on a server. Every advisory needs a hostile archive. Fixed only in tar 8, which requires Node 22 (EAS builds use Node 20) and is not what @expo/cli@54 was built against; resolved by the next Expo SDK upgrade.",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-mhqm-9wj8-w7r4",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-jmj2-9c5q-vw73",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-hqgx-p3r3-2cfg",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-gvrf-jx37-rjv5",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-6wwr-g865-f46r",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-4pf9-5fpx-xmr6",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-3wwj-8j6r-q339",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-98v3-7xjr-fg83",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-wpwg-r92p-fjjh",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-rgjp-p5j7-w36x",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-qv2w-fc3h-pm27",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-mpg7-vg3p-wc3m",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-ffhw-4r4q-5cwv",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-7c32-79xj-j3jp",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-72fp-85cc-g945",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-xm6h-2993-3ch9",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-9hmx-4f52-v64x",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-9239-v992-p74f",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-5qxq-cgm8-6j7r",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-343g-5v7x-x325",
+      "package": "tar",
+      "via": "expo@54 → @expo/cli (CLI tooling only)",
+      "reason": "Same as GHSA-25mm-r35j-6hgm above (tar in @expo/cli, hostile archive needed, fix only in tar 8).",
+      "expires": "2027-03-31"
     }
   ]
 }
