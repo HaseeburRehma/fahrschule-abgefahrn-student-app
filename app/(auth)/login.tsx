@@ -15,6 +15,7 @@ import { FooterPrompt, Spacer } from '@/components/auth/ui'
 import { getSupabase } from '@/lib/supabase/client'
 import { classifyPasswordError, passwordErrorKey } from '@/lib/auth/errors'
 import { useT } from '@/lib/i18n'
+import { useAuthSplit } from '@/components/auth/web-shell'
 import { TimeoutError, withTimeout } from '@/lib/async'
 import { loginLockRemainingMs, recordLoginFailure, resetLoginFailures } from '@/lib/auth/throttle'
 
@@ -22,6 +23,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function Login() {
   const t = useT()
+  // wide web: the brand panel already shows the big logo
+  const split = useAuthSplit()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -121,7 +124,7 @@ export default function Login() {
         />
       }
     >
-      <Logo width={170} />
+      {split ? null : <Logo width={170} />}
       <Spacer h={40} />
       <HeroTitle line1={t('auth.login.line1')} line2={t('auth.login.line2')} />
       <Spacer h={12} />

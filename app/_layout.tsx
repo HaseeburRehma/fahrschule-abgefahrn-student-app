@@ -2,7 +2,7 @@ import '../global.css'
 import '@/lib/theme/web-styles'
 
 import React from 'react'
-import { View } from 'react-native'
+import { Image, View, useWindowDimensions } from 'react-native'
 import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useFonts } from 'expo-font'
@@ -19,6 +19,13 @@ import { PushRegistrar } from '@/components/push-registrar'
 import { BiometricGate } from '@/components/biometric-gate'
 import { APP_MAX_WIDTH, C, ErrorState, ToastProvider } from '@/components/ds'
 import { ADMIN_SHELL_MAX_WIDTH } from '@/components/admin/kit'
+import {
+  AUTH_CARD_MAX_HEIGHT,
+  AUTH_CARD_WIDTH,
+  AuthBrandPanel,
+  AuthSplitProvider,
+  useAuthWebMode,
+} from '@/components/auth/web-shell'
 import { useT } from '@/lib/i18n'
 
 /**
@@ -60,6 +67,11 @@ export default function RootLayout() {
   // The admin dashboard gets a wide column (tables, grids); the student app stays phone-width.
   const pathname = usePathname()
   const columnWidth = pathname?.startsWith('/admin') ? ADMIN_SHELL_MAX_WIDTH : APP_MAX_WIDTH
+  // Signed-out screens on wide web windows: a centred card, plus a brand panel from 1080px.
+  const authMode = useAuthWebMode(pathname)
+  const { width: winW } = useWindowDimensions()
+  const framed = authMode !== 'full'
+  const split = authMode === 'split'
   // Montserrat subset to Latin + punctuation (assets/fonts, ~53 KB each instead of ~335 KB):
   // 2.4 MB → 0.37 MB to load before the first screen.
   const [fontsLoaded, fontError] = useFonts({
@@ -87,22 +99,51 @@ export default function RootLayout() {
             ) : (
               <UserProvider>
                 <NotificationsProvider>
-                  {/* On web, center the app in a phone-width column so wide
-                      desktop screens don't stretch the UI. */}
-                  <View style={{ flex: 1, width: '100%', backgroundColor: C.bg, alignItems: 'center' }}>
-                    <View style={{ flex: 1, width: '100%', maxWidth: columnWidth }}>
-                      <ToastProvider>
-                        <AuthGuard>
-                          <SessionGuardRunner />
-                          <PushRegistrar />
-                          <BiometricGate>
-                            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'slide_from_right' }}>
-                              <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-                              <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
-                            </Stack>
-                          </BiometricGate>
-                        </AuthGuard>
-                      </ToastProvider>
+                  {/* On web, center the app in a phone-width column so wide desktop screens don't
+                      stretch the UI. Signed-out screens get a card (+ brand panel) instead.
+                      Keyed children keep the Stack mounted when the layout mode changes. */}
+                  <View style={{ flex: 1, width: '100%', backgroundColor: C.bg, flexDirection: split ? 'row' : 'column', alignItems: 'center' }}>
+                    {split ? <AuthBrandPanel key="brand" compact={winW < 1320} /> : null}
+                    <View
+                      key="column"
+                      style={
+                        framed
+                          ? { flex: split ? undefined : 1, width: split ? (winW < 1320 ? 560 : 640) : '100%', alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', padding: 32, overflow: 'hidden' }
+                          : { flex: 1, width: '100%', alignItems: 'center' }
+                      }
+                    >
+                      {authMode === 'card' ? (
+                        <View key="glow" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+                          <Image
+                            source={require('@/assets/brand/hero-glow.png')}
+                            resizeMode="stretch"
+                            style={{ position: 'absolute', width: 1100, height: 1100, top: -520, left: '50%', marginLeft: -550, opacity: 0.8 }}
+                          />
+                        </View>
+                      ) : null}
+                      <View
+                        key="app"
+                        style={
+                          framed
+                            ? { flex: 1, width: '100%', maxWidth: AUTH_CARD_WIDTH, maxHeight: AUTH_CARD_MAX_HEIGHT, borderRadius: 28, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, overflow: 'hidden' }
+                            : { flex: 1, width: '100%', maxWidth: columnWidth }
+                        }
+                      >
+                        <AuthSplitProvider value={split}>
+                          <ToastProvider>
+                            <AuthGuard>
+                              <SessionGuardRunner />
+                              <PushRegistrar />
+                              <BiometricGate>
+                                <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'slide_from_right' }}>
+                                  <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+                                  <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+                                </Stack>
+                              </BiometricGate>
+                            </AuthGuard>
+                          </ToastProvider>
+                        </AuthSplitProvider>
+                      </View>
                     </View>
                   </View>
                 </NotificationsProvider>

@@ -20,6 +20,7 @@ import { setPostAuthRoute } from '@/lib/auth/flow'
 import { PASSWORD_MAX, passwordIssue, passwordIssueKey } from '@/lib/auth/password'
 import { isPwnedPassword } from '@/lib/auth/pwned'
 import { useT, useTranslation } from '@/lib/i18n'
+import { useAuthSplit } from '@/components/auth/web-shell'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 /** The school site has no dedicated AGB page (checked: /agb/ → 404) — fall back to the homepage. */
@@ -32,6 +33,8 @@ type Field = 'name' | 'email' | 'password' | 'code' | 'terms'
 
 export default function SignUp() {
   const t = useT()
+  // wide web: the brand panel already shows the big logo
+  const split = useAuthSplit()
   const { locale } = useTranslation()
   const toast = useToast()
   const [name, setName] = useState('')
@@ -142,7 +145,7 @@ export default function SignUp() {
         />
       }
     >
-      <Logo width={150} />
+      {split ? null : <Logo width={150} />}
       <Spacer h={24} />
       <HeroTitle line1={t('auth.signup.line1')} line2={t('auth.signup.line2')} />
       <Spacer h={18} />
