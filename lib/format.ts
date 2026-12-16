@@ -60,11 +60,20 @@ export function formatTime(iso: string | null | undefined, locale: Locale): stri
  */
 export function parseLocalDateTime(input: string): string | null {
   const s = input.trim().replace(' ', 'T')
-  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
-  if (!m) return null
-  const [, y, mo, d, h, mi] = m
-  const dt = new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi))
+  let parts: string[] | null = null
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
+  if (iso) parts = iso.slice(1, 6)
+  else {
+    // German office format: "21.12.2026 17:00"
+    const de = input.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4}),?\s+(\d{1,2}):(\d{2})$/)
+    if (de) parts = [de[3], de[2], de[1], de[4], de[5]]
+  }
+  if (!parts) return null
+  const [y, mo, d, h, mi] = parts.map(Number)
+  const dt = new Date(y, mo - 1, d, h, mi)
   if (isNaN(dt.getTime())) return null
+  // reject overflow like 31.02. or 25:00 instead of silently rolling over
+  if (dt.getMonth() !== mo - 1 || dt.getDate() !== d || dt.getHours() !== h || dt.getMinutes() !== mi) return null
   return dt.toISOString()
 }
 

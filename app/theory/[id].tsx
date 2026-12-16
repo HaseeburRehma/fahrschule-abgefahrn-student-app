@@ -5,18 +5,22 @@
 
 import React, { useCallback, useRef, useState } from 'react'
 import { View } from 'react-native'
+import * as WebBrowser from 'expo-web-browser'
 import { useFocusEffect, useLocalSearchParams } from 'expo-router'
 import type { Icon as PhosphorIcon } from 'phosphor-react-native'
 import { BookOpen } from 'phosphor-react-native/src/icons/BookOpen'
 import { CalendarDots } from 'phosphor-react-native/src/icons/CalendarDots'
 import { Check } from 'phosphor-react-native/src/icons/Check'
 import { CheckCircle } from 'phosphor-react-native/src/icons/CheckCircle'
+import { FilePdf } from 'phosphor-react-native/src/icons/FilePdf'
+import { CaretRight } from 'phosphor-react-native/src/icons/CaretRight'
+import { Pressable } from '@/components/ds/pressable'
 
 import { Button, C, Card, EmptyState, ErrorState, Pill, Screen, Skeleton, T, TopBar, useAppWidth, useToast } from '@/components/ds'
 import { useTranslation } from '@/lib/i18n'
 import { useUser } from '@/lib/user-context'
 import { fetchMyClasses, fetchMyDoneTopics, fetchTopicById, setTopicDone, splitByTime } from '@/lib/data'
-import { topicDetail, topicTitle } from '@/lib/theory-content'
+import { topicDetail, topicPdfUrl, topicTitle } from '@/lib/theory-content'
 import type { TheoryClass, TheoryTopic } from '@/lib/types'
 import { hhmm, shortDate } from '@/components/theory/dates'
 import { useRequestGuard } from '@/lib/use-request-guard'
@@ -141,6 +145,7 @@ export default function TheoryDetailScreen() {
 
   const isCurrent = topic.id === profile?.current_theory_topic_id
   const { description, learnPoints } = topicDetail(topic, locale)
+  const pdfUrl = topicPdfUrl(topic.number)
   const parsedStart = nextClass ? new Date(nextClass.starts_at) : null
   const classStart = parsedStart && !isNaN(parsedStart.getTime()) ? parsedStart : null
 
@@ -205,6 +210,27 @@ export default function TheoryDetailScreen() {
             </View>
           ))}
         </Card>
+      ) : null}
+
+      {/* Lernunterlage der Fahrschule (PDF von der Website) */}
+      {pdfUrl ? (
+        <Pressable
+          onPress={() => WebBrowser.openBrowserAsync(pdfUrl).catch(() => {})}
+          accessibilityRole="link"
+          accessibilityLabel={t('theory.v2.pdf')}
+          style={({ pressed }) => (pressed ? { opacity: 0.85 } : null)}
+        >
+          <Card radius={16} padding={0} style={{ paddingHorizontal: 14, paddingVertical: 13, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: C.tile, alignItems: 'center', justifyContent: 'center' }}>
+              <FilePdf size={20} color={C.brand} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T variant="titleM">{t('theory.v2.pdf')}</T>
+              <T variant="caption" color={C.dim}>{t('theory.v2.pdfHint')}</T>
+            </View>
+            <CaretRight size={20} color={C.dim} />
+          </Card>
+        </Pressable>
       ) : null}
 
       {/* Gehört zur Theoriestunde */}

@@ -320,6 +320,33 @@ export const THEORY_CONTENT: Record<number, TopicContent> = {
 }
 
 /** Compact title (Figma) for a topic, falling back to the DB title. */
+/**
+ * The school's own study notes per topic (German only), as published on
+ * fahrschule-abgefahrn.de/theoriethemen/<n>-… .
+ */
+const PDF_BASE = 'https://fahrschule-abgefahrn.de/wp-content/uploads/2026/04/'
+const TOPIC_PDFS: Record<number, string> = {
+  1: 'Abgefahrn_Thema01_Persoenliche_Voraussetzungen.pdf',
+  2: 'Abgefahrn_Thema02_Risikofaktor_Mensch.pdf',
+  3: 'Abgefahrn_Thema03_Rechtliche_Rahmenbedingungen.pdf',
+  4: 'Abgefahrn_Thema04_Strassenverkehrssystem_Bahnuebergaenge.pdf',
+  5: 'Abgefahrn_Thema05_Grundregel_Vorfahrt_Verkehrsregelungen.pdf',
+  6: 'Abgefahrn_Thema06_Verkehrszeichen_Verkehrseinrichtungen.pdf',
+  7: 'Abgefahrn_Thema07_Teilnehmer_Strassenverkehr.pdf',
+  8: 'Abgefahrn_Thema08_Geschwindigkeit.pdf',
+  9: 'Abgefahrn_Thema09_Verkehrsbeobachtung_Fahrmanover.pdf',
+  10: 'Abgefahrn_Thema10_Ruhender_Verkehr.pdf',
+  11: 'Abgefahrn_Thema11_Verhalten_Besondere_Situationen.pdf',
+  12: 'Abgefahrn_Thema12_Sicherheit_Weiterlernen.pdf',
+  13: 'Abgefahrn_Thema13_Technische_Bedingungen.pdf',
+  14: 'Abgefahrn_Thema14_Fahren_Solokraftfahrzeuge_Zuege.pdf',
+}
+
+export function topicPdfUrl(number: number): string | null {
+  const f = TOPIC_PDFS[number]
+  return f ? PDF_BASE + f : null
+}
+
 export function topicTitle(topic: Pick<TheoryTopic, 'number' | 'title_de' | 'title_en'>, locale: Locale): string {
   const c = THEORY_CONTENT[topic.number]
   if (c) return locale === 'de' ? c.short_de : c.short_en

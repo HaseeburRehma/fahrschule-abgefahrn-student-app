@@ -26,6 +26,8 @@ export const de: Record<string, string> = {
   'nav.home': 'Start',
   'nav.theory': 'Theorie',
   'nav.schedule': 'Termine',
+  'nav.chat': 'Chat',
+  'nav.chatUnread': 'Chat, {n} ungelesen',
   'nav.progress': 'Fortschritt',
   'nav.profile': 'Profil',
 }
@@ -56,6 +58,8 @@ export const en: Record<string, string> = {
   'nav.home': 'Home',
   'nav.theory': 'Theory',
   'nav.schedule': 'Schedule',
+  'nav.chat': 'Chat',
+  'nav.chatUnread': 'Chat, {n} unread',
   'nav.progress': 'Progress',
   'nav.profile': 'Profile',
 }
