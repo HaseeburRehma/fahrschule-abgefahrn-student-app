@@ -12,6 +12,7 @@ import { FooterLink } from '@/components/auth/web-shell'
 import { AppWheel } from '@/components/home/app-wheel'
 import { SCHOOL } from '@/lib/school'
 import { useTranslation } from '@/lib/i18n'
+import { webData } from '@/lib/web-data'
 
 export function Landing() {
   const { t, locale } = useTranslation()
@@ -20,8 +21,20 @@ export function Landing() {
   const pad = narrow ? 20 : 40
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: '#040404' }} contentContainerStyle={{ flexGrow: 1 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: '#040404' }} contentContainerStyle={{ flexGrow: 1 }} stickyHeaderIndices={[0]}>
+      {/* header stays on top while scrolling (phones), over a blurred band */}
       <View
+        style={{
+          width: '100%',
+          backgroundColor: 'rgba(4, 4, 4, 0.72)',
+          borderBottomWidth: 1,
+          borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+          zIndex: 10,
+          ...({ backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' } as object),
+        }}
+      >
+      <View
+        {...webData({ fsEnter: '0' })}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
@@ -31,11 +44,17 @@ export function Landing() {
           maxWidth: 1728,
           alignSelf: 'center',
           paddingHorizontal: pad,
-          paddingVertical: narrow ? 14 : 20,
+          paddingVertical: narrow ? 12 : 16,
         }}
       >
         <Logo width={narrow ? 140 : 190} />
-        <Button label={t('auth.login.submit')} onPress={() => router.push('/login' as any)} compact />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          {narrow ? null : (
+            <Button label={t('auth.login.signup')} variant="secondary" onPress={() => router.push('/signup' as any)} compact />
+          )}
+          <Button label={t('auth.login.submit')} onPress={() => router.push('/login' as any)} compact />
+        </View>
+      </View>
       </View>
 
       <View style={{ flexGrow: 1, width: '100%', maxWidth: 1728, alignSelf: 'center' }}>

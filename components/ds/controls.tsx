@@ -24,6 +24,7 @@ import { WarningCircle } from 'phosphor-react-native/src/icons/WarningCircle'
 import { C, F, GLOW } from './tokens'
 import { T } from './primitives'
 import { useT } from '@/lib/i18n'
+import { webData } from '@/lib/web-data'
 
 /* ------------------------------------------------------------------ Button */
 
@@ -71,9 +72,11 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
+      {...webData({ fsBtn: '' })}
       style={({ pressed }) => [
         {
-          height: compact ? 48 : 54,
+          // web: same 56 px as the text fields so forms line up
+          height: compact ? 48 : Platform.OS === 'web' ? 56 : 54,
           borderRadius: 28,
           paddingHorizontal: compact ? 22 : 24,
           flexDirection: 'row',
@@ -86,7 +89,7 @@ export function Button({
           borderColor: v.border,
         },
         variant === 'primary' && !isDisabled ? GLOW.button : null,
-        isDisabled ? { opacity: 0.5 } : pressed ? { opacity: 0.85, transform: [{ scale: 0.99 }] } : null,
+        isDisabled ? { opacity: 0.5 } : pressed ? { opacity: 0.85, transform: [{ scale: 0.97 }] } : null,
         style,
       ]}
     >
@@ -228,6 +231,7 @@ export function Input({
     <View style={{ gap: 8, alignSelf: 'stretch' }}>
       {label ? <T variant="labelL" color={C.muted}>{label}</T> : null}
       <View
+        {...webData({ fsField: '' })}
         style={{
           flexDirection: 'row',
           alignItems: multiline ? 'flex-start' : 'center',
@@ -238,7 +242,11 @@ export function Input({
           borderColor,
           paddingHorizontal: 16,
           paddingVertical: multiline ? 14 : 0,
-          minHeight: multiline ? 96 : 58,
+          minHeight: multiline ? 96 : Platform.OS === 'web' ? 56 : 58,
+          // web: soft green ring around the focused field (fades in via web.css)
+          ...(Platform.OS === 'web'
+            ? ({ boxShadow: focused && !error ? '0 0 0 4px rgba(0, 255, 36, 0.12)' : '0 0 0 0 rgba(0, 255, 36, 0)' } as object)
+            : null),
         }}
       >
         {Icon ? <Icon size={20} color={C.dim} /> : null}
