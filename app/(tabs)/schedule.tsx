@@ -30,6 +30,9 @@ import {
   Screen,
   Segmented,
   T,
+  Grid,
+  useColumns,
+  useDesktop,
   useToast,
   type PillTone,
 } from '@/components/ds'
@@ -64,6 +67,8 @@ type Item =
 
 export default function Schedule() {
   const { t, locale } = useTranslation()
+  const desktop = useDesktop()
+  const cols = useColumns(400)
   const toast = useToast()
   const { session } = useUser()
   const uid: string | null = session?.user?.id ?? null
@@ -328,10 +333,13 @@ export default function Schedule() {
   } else {
     body = (
       <>
-        {list.map((it) => renderItem(it, tab === 'past'))}
+        <Grid columns={cols} gap={desktop ? 14 : 16}>
+          {list.map((it) => renderItem(it, tab === 'past'))}
+        </Grid>
         {tab === 'upcoming' ? (
           <Button
             variant="secondary"
+            style={desktop ? { alignSelf: 'flex-start', minWidth: 320 } : undefined}
             label={t('schedule.v2.request')}
             iconLeft={Plus}
             onPress={() => router.push('/booking' as any)}
@@ -345,6 +353,7 @@ export default function Schedule() {
     <Screen
       glow={-100}
       tabBar
+      wide
       gap={16}
       contentStyle={{ paddingTop: 6 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.brand} colors={[C.brand]} />}
@@ -361,6 +370,7 @@ export default function Schedule() {
           />
         }
       />
+      <View style={desktop ? { maxWidth: 420 } : undefined}>
       <Segmented<Tab>
         options={[
           { key: 'upcoming', label: t('schedule.v2.tab.upcoming') },
@@ -369,6 +379,7 @@ export default function Schedule() {
         value={tab}
         onChange={setTab}
       />
+      </View>
       {body}
 
       <ActionsSheet

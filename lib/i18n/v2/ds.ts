@@ -30,6 +30,9 @@ export const de: Record<string, string> = {
   'nav.chatUnread': 'Chat, {n} ungelesen',
   'nav.progress': 'Fortschritt',
   'nav.profile': 'Profil',
+  'nav.group.learn': 'Lernen',
+  'nav.group.drive': 'Fahren',
+  'nav.group.more': 'Mehr',
 }
 export const en: Record<string, string> = {
   'lock.title': 'App locked',
@@ -62,4 +65,7 @@ export const en: Record<string, string> = {
   'nav.chatUnread': 'Chat, {n} unread',
   'nav.progress': 'Progress',
   'nav.profile': 'Profile',
+  'nav.group.learn': 'Learn',
+  'nav.group.drive': 'Drive',
+  'nav.group.more': 'More',
 }

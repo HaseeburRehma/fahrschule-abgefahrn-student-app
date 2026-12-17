@@ -115,7 +115,14 @@ export function Card({
   ]
   if (onPress) {
     return (
-      <Pressable onPress={onPress} style={({ pressed }) => [s, pressed && { opacity: 0.85 }]}>
+      <Pressable
+        onPress={onPress}
+        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+          s,
+          hovered && { borderColor: C.lineHover, backgroundColor: C.cardHover },
+          pressed && { opacity: 0.85 },
+        ]}
+      >
         {children}
       </Pressable>
     )

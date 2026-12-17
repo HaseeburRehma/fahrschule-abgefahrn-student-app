@@ -6,6 +6,9 @@
 export const C = {
   bg: '#060706',
   card: '#121412',
+  /** web hover on clickable cards */
+  cardHover: '#151915',
+  lineHover: 'rgba(0,255,36,0.38)',
   sheet: '#141614',
   surface: '#1C1E1C',
   surface2: '#242724',

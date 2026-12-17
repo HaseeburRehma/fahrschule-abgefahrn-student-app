@@ -3,7 +3,7 @@
  */
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native'
+import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, View, useWindowDimensions, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { Icon as PhosphorIcon } from 'phosphor-react-native'
 import { CheckCircle } from 'phosphor-react-native/src/icons/CheckCircle'
@@ -17,6 +17,7 @@ import { C, GLOW } from './tokens'
 import { T } from './primitives'
 import { Button } from './controls'
 import { useT } from '@/lib/i18n'
+import { DESKTOP_MIN_WIDTH } from '@/lib/desktop-layout'
 
 const native = Platform.OS !== 'web'
 
@@ -40,6 +41,9 @@ export function Sheet({
 }) {
   const insets = useSafeAreaInsets()
   const t = useT()
+  // Wide web windows: a centred dialog instead of a sheet glued to the bottom edge.
+  const winW = useWindowDimensions().width
+  const dialog = Platform.OS === 'web' && winW >= DESKTOP_MIN_WIDTH
   const [mounted, setMounted] = useState(visible)
   const anim = useRef(new Animated.Value(0)).current
 
@@ -56,13 +60,13 @@ export function Sheet({
   }, [visible])
 
   if (!mounted) return null
-  const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [500, 0] })
+  const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: dialog ? [24, 0] : [500, 0] })
 
   return (
     <Modal transparent visible statusBarTranslucent animationType="none" onRequestClose={() => dismissable && onClose()}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}
+        style={{ flex: 1, justifyContent: dialog ? 'center' : 'flex-end', alignItems: 'center', padding: dialog ? 24 : 0 }}
       >
         <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: C.overlay, opacity: anim }}>
           <Pressable style={{ flex: 1 }} onPress={() => dismissable && onClose()} accessibilityLabel={t('ds.close')} />
@@ -70,21 +74,24 @@ export function Sheet({
         <Animated.View
           style={{
             width: '100%',
-            maxWidth: 672,
+            maxWidth: dialog ? 520 : 672,
+            maxHeight: dialog ? '90%' : undefined,
             transform: [{ translateY }],
+            opacity: dialog ? anim : 1,
             backgroundColor: C.sheet,
+            borderRadius: dialog ? 30 : 0,
             borderTopLeftRadius: 30,
             borderTopRightRadius: 30,
             borderWidth: 1,
-            borderBottomWidth: 0,
+            borderBottomWidth: dialog ? 1 : 0,
             borderColor: C.line,
-            paddingTop: 12,
-            paddingHorizontal: 24,
-            paddingBottom: Math.max(insets.bottom, 16) + 24,
+            paddingTop: dialog ? 28 : 12,
+            paddingHorizontal: dialog ? 28 : 24,
+            paddingBottom: dialog ? 28 : Math.max(insets.bottom, 16) + 24,
             gap,
           }}
         >
-          <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: C.line, alignSelf: 'center' }} />
+          {dialog ? null : <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: C.line, alignSelf: 'center' }} />}
           {children}
         </Animated.View>
       </KeyboardAvoidingView>

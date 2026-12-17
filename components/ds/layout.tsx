@@ -11,6 +11,8 @@ import { ArrowLeft } from 'phosphor-react-native/src/icons/ArrowLeft'
 import { DotsThree } from 'phosphor-react-native/src/icons/DotsThree'
 
 import { C } from './tokens'
+import { useDesktop } from './desktop'
+import { CONTENT_MAX_WIDTH, DESKTOP_GUTTER, READING_MAX_WIDTH, desktopContentWidth } from '@/lib/desktop-layout'
 import { T } from './primitives'
 import { IconButton } from './controls'
 import { useT } from '@/lib/i18n'
@@ -18,9 +20,19 @@ import { useT } from '@/lib/i18n'
 /** The app runs in a centred column at most this wide (wide web windows, iPad). */
 export const APP_MAX_WIDTH = 672
 
-/** Width of the app column — use this instead of the window width for layout maths. */
+/**
+ * Width of the page content — use this instead of the window width for layout maths.
+ * Desktop web: the reading column next to the sidebar; phones / tablets: the app column.
+ */
 export function useAppWidth(): number {
-  return Math.min(useWindowDimensions().width, APP_MAX_WIDTH)
+  const winW = useWindowDimensions().width
+  const desktop = useDesktop()
+  return desktop ? desktopContentWidth(winW, false) + 40 : Math.min(winW, APP_MAX_WIDTH)
+}
+
+/** Desktop web: centre a page's content at a readable (or, for dashboards, wide) width. */
+function desktopFrame(wide: boolean): ViewStyle {
+  return { width: '100%', maxWidth: (wide ? CONTENT_MAX_WIDTH : READING_MAX_WIDTH) + DESKTOP_GUTTER * 2, alignSelf: 'center' }
 }
 
 const GLOW_IMG = require('@/assets/brand/hero-glow.png')
@@ -59,6 +71,7 @@ export function Screen({
   contentStyle,
   refreshControl,
   keyboard,
+  wide = false,
 }: {
   children?: React.ReactNode
   /** hero glow frame y (see HeroGlow); omit for no glow */
@@ -77,13 +90,18 @@ export function Screen({
   refreshControl?: React.ReactElement<RefreshControlProps>
   /** wrap in KeyboardAvoidingView (forms) */
   keyboard?: boolean
+  /** desktop web: use the wide dashboard width instead of the reading width */
+  wide?: boolean
 }) {
   const insets = useSafeAreaInsets()
-  const bottomPad = footer ? 16 : tabBar ? 24 : Math.max(insets.bottom, 16) + 16
+  const desktop = useDesktop()
+  const bottomPad = footer ? 16 : tabBar && !desktop ? 24 : Math.max(insets.bottom, 16) + 16
   const inner: StyleProp<ViewStyle> = [
     { paddingHorizontal: padded ? 20 : 0, paddingTop: 12, paddingBottom: bottomPad, gap },
     contentStyle,
+    desktop && padded ? [desktopFrame(wide), { paddingHorizontal: DESKTOP_GUTTER, paddingTop: 32, paddingBottom: 48 }] : desktop ? desktopFrame(wide) : null,
   ]
+  const frame = desktop ? desktopFrame(wide) : null
 
   const body = scroll ? (
     <ScrollView
@@ -101,10 +119,10 @@ export function Screen({
 
   const content = (
     <>
-      {header}
+      {header ? <View style={[frame, desktop ? { paddingTop: 16, paddingHorizontal: DESKTOP_GUTTER - 20 } : null]}>{header}</View> : null}
       {body}
       {footer ? (
-        <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 16) + 8, gap: 12 }}>
+        <View style={[{ paddingHorizontal: desktop ? DESKTOP_GUTTER : 20, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 16) + 8, gap: 12 }, frame]}>
           {footer}
         </View>
       ) : null}
@@ -173,11 +191,12 @@ export function PageHeader({
   subtitle?: string
   right?: React.ReactNode
 }) {
+  const desktop = useDesktop()
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <T variant="headingXL">{title}</T>
-        {subtitle ? <T variant="bodyM" color={C.muted}>{subtitle}</T> : null}
+      <View style={{ flex: 1, gap: desktop ? 6 : 2 }}>
+        <T variant={desktop ? 'displayL' : 'headingXL'}>{title}</T>
+        {subtitle ? <T variant={desktop ? 'bodyL' : 'bodyM'} color={C.muted}>{subtitle}</T> : null}
       </View>
       {right}
     </View>
