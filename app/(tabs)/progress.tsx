@@ -16,7 +16,7 @@ import { RoadHorizon } from 'phosphor-react-native/src/icons/RoadHorizon'
 import { SteeringWheel } from 'phosphor-react-native/src/icons/SteeringWheel'
 import { Trophy } from 'phosphor-react-native/src/icons/Trophy'
 
-import { C, Card, ErrorState, HeroTitle, LoadingScreenSkeleton, Screen, T, useToast, PulseRing } from '@/components/ds'
+import { C, Card, ErrorState, HeroTitle, LoadingScreenSkeleton, Screen, T, useColumns, useDesktop, useToast, PulseRing } from '@/components/ds'
 import { ProgressBar } from '@/components/home/progress-ring'
 import { SpecialDrivesSheet } from '@/components/home/special-drives-sheet'
 import {
@@ -145,6 +145,10 @@ export default function ProgressScreen() {
     [uid, refreshProfile, toast, t, guard],
   )
 
+  const desktop = useDesktop()
+  // Desktop: overview on the left, roadmap beside it, once both fit.
+  const split = useColumns(340) === 2
+
   if (loading || error) {
     return (
       // Figma state frames: no hero glow
@@ -166,24 +170,8 @@ export default function ProgressScreen() {
 
   const cls = (profile?.license_class ?? '').trim() || 'B'
 
-  return (
-    <Screen
-      glow={-80}
-      tabBar
-      gap={16}
-      contentStyle={{ paddingTop: 6 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.brand} />}
-    >
-      {/* Title + Klasse */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <HeroTitle line1={t('progress.v2.title1')} line2={t('progress.v2.title2')} variant1="headingXL" />
-        </View>
-        <View style={{ backgroundColor: C.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, flexShrink: 0 }}>
-          <T variant="labelM" color={C.brand} numberOfLines={1}>{t('progress.v2.class', { cls: cls.slice(0, 6) })}</T>
-        </View>
-      </View>
-
+  const overview = (
+    <>
       {/* Gesamtfortschritt */}
       <Card padding={18} style={{ gap: 14, borderColor: C.lineGreen }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -197,7 +185,11 @@ export default function ProgressScreen() {
           {t('progress.v2.stages', { done: journey.doneEtappen, total: TOTAL_ETAPPEN })}
         </T>
       </Card>
+    </>
+  )
 
+  const roadmap = (
+    <>
       <T variant="titleM">{t('progress.v2.roadmap')}</T>
 
       {/* Dein Fahrplan — cards start 6pt above their node (Figma), hence the pull-up */}
@@ -259,6 +251,46 @@ export default function ProgressScreen() {
           )
         })}
       </View>
+    </>
+  )
+
+  return (
+    <Screen
+      glow={-80}
+      tabBar
+      gap={16}
+      wide={split}
+      contentStyle={{ paddingTop: 6 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.brand} />}
+    >
+      {/* Title + Klasse */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <HeroTitle line1={t('progress.v2.title1')} line2={t('progress.v2.title2')} variant1={desktop ? 'displayL' : 'headingXL'} />
+        </View>
+        <View style={{ backgroundColor: C.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, flexShrink: 0 }}>
+          <T variant="labelM" color={C.brand} numberOfLines={1}>{t('progress.v2.class', { cls: cls.slice(0, 6) })}</T>
+        </View>
+      </View>
+
+      {split ? (
+        <View style={{ flexDirection: 'row', gap: 28, alignItems: 'flex-start' }}>
+          <View style={{ width: 340, gap: 16 }}>
+            {overview}
+            <Card padding={18} style={{ paddingVertical: 6 }}>
+              <SummaryRow icon={BookOpen} label={t('home.v2.stat.theory')} value={`${journey.theoryDone}/${journey.theoryTotal}`} />
+              <SummaryRow icon={SteeringWheel} label={t('home.v2.stat.lessons')} value={String(journey.lessons)} />
+              <SummaryRow icon={RoadHorizon} label={t('progress.v2.stage.special')} value={`${journey.specialDone}/3`} last />
+            </Card>
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 16 }}>{roadmap}</View>
+        </View>
+      ) : (
+        <>
+          {overview}
+          {roadmap}
+        </>
+      )}
 
       <SpecialDrivesSheet visible={sheet} onClose={() => setSheet(false)} />
     </Screen>
@@ -266,6 +298,17 @@ export default function ProgressScreen() {
 }
 
 /* ------------------------------------------------------------------ pieces */
+
+/** Desktop-only summary line under the overview card. */
+function SummaryRow({ icon: Icon, label, value, last }: { icon: PhosphorIcon; label: string; value: string; last?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: last ? 0 : 1, borderColor: C.line }}>
+      <Icon size={20} color={C.brand} />
+      <T variant="bodyM" color={C.muted} style={{ flex: 1 }} numberOfLines={1}>{label}</T>
+      <T variant="titleM">{value}</T>
+    </View>
+  )
+}
 
 function StageNode({ stageKey, state }: { stageKey: StageKey; state: StageState }) {
   const size = NODE

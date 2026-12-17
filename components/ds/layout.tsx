@@ -165,12 +165,14 @@ export function TopBar({
   rightLabel?: string
 }) {
   const t = useT()
+  const desktop = useDesktop()
   const goBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/home')))
   return (
-    <View style={{ height: 52, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    // Desktop: same title size as the tab pages' PageHeader, so all page titles line up.
+    <View style={{ height: desktop ? 72 : 52, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: desktop ? 16 : 12 }}>
       {back ? <IconButton icon={ArrowLeft} onPress={goBack} accessibilityLabel={t('ds.back')} /> : null}
       {title ? (
-        <T variant="headingL" style={{ flex: 1 }} numberOfLines={1} accessibilityRole="header">
+        <T variant={desktop ? 'displayL' : 'headingL'} style={{ flex: 1 }} numberOfLines={1} accessibilityRole="header">
           {title}
         </T>
       ) : (
