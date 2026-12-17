@@ -1,7 +1,7 @@
 import '../global.css'
 import '@/lib/theme/web-styles'
 
-import React from 'react'
+import React, { useState } from 'react'
 import { Image, Platform, View, useWindowDimensions, type DimensionValue } from 'react-native'
 import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
@@ -19,13 +19,13 @@ import { PushRegistrar } from '@/components/push-registrar'
 import { BiometricGate } from '@/components/biometric-gate'
 import { APP_MAX_WIDTH, C, DesktopProvider, ErrorState, ToastProvider } from '@/components/ds'
 import { StudentSidebar } from '@/components/student-sidebar'
-import { AppWheel } from '@/components/home/app-wheel'
 import { studentDesktop } from '@/lib/desktop-layout'
 import { ADMIN_SHELL_MAX_WIDTH } from '@/components/admin/kit'
 import {
   AUTH_CARD_MAX_HEIGHT,
   AUTH_CARD_WIDTH,
   AuthBrandPanel,
+  AuthCardFitProvider,
   AuthSplitProvider,
   useAuthWebMode,
 } from '@/components/auth/web-shell'
@@ -113,78 +113,70 @@ export default function RootLayout() {
  * - Phones, tablets, native: the app in a phone-width column (admin: a wide column).
  * - Signed-out web screens ≥ 720 px: a centred card, plus a brand panel from 1080 px.
  * - Signed-in student web ≥ 1024 px: a sidebar + full-width content (pages centre themselves).
- * - Web /login and /welcome in card or split mode: the screen-high shell, then the app-download
- *   wheel below it, so the page scrolls.
+ * - Signed-out web at '/': the full-width landing page.
  * Keyed children keep the Stack mounted when the window is resized across modes.
  */
 function AppShell({ columnWidth }: { columnWidth: DimensionValue }) {
   const pathname = usePathname()
   const { session } = useUser()
-  const { width: winW, height: winH } = useWindowDimensions()
+  const { width: winW } = useWindowDimensions()
   const authMode = useAuthWebMode(pathname)
   const framed = authMode !== 'full'
   const split = authMode === 'split'
   const desktop = studentDesktop(pathname, winW, Platform.OS === 'web', !!session)
   const row = split || desktop
-  const path = (pathname ?? '').replace(/\/+$/, '')
-  const wheel = framed && (path === '/login' || path === '/welcome')
+  const landing = Platform.OS === 'web' && !session && pathname === '/'
+  // height a short auth screen (login) asked for, so its card has no empty space
+  const [cardFit, setCardFit] = useState<number | null>(null)
   return (
-    <View style={[{ flex: 1, width: '100%', backgroundColor: C.bg }, wheel ? ({ overflowY: 'auto' } as object) : null]}>
+    <View style={{ flex: 1, width: '100%', backgroundColor: C.bg, flexDirection: row ? 'row' : 'column', alignItems: row ? 'stretch' : 'center' }}>
+      {split ? <AuthBrandPanel key="brand" compact={winW < 1320} /> : null}
+      {desktop ? <StudentSidebar key="sidebar" /> : null}
       <View
-        key="shell"
-        style={{ flex: wheel ? undefined : 1, height: wheel ? winH : undefined, width: '100%', flexDirection: row ? 'row' : 'column', alignItems: row ? 'stretch' : 'center' }}
+        key="column"
+        style={
+          framed
+            ? { flex: split ? undefined : 1, width: split ? (winW < 1320 ? 560 : 640) : '100%', alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', padding: 32, overflow: 'hidden' }
+            : { flex: 1, width: desktop ? undefined : '100%', alignItems: 'center' }
+        }
       >
-        {split ? <AuthBrandPanel key="brand" compact={winW < 1320} /> : null}
-        {desktop ? <StudentSidebar key="sidebar" /> : null}
+        {authMode === 'card' ? (
+          <View key="glow" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+            <Image
+              source={require('@/assets/brand/hero-glow.png')}
+              resizeMode="stretch"
+              style={{ position: 'absolute', width: 1100, height: 1100, top: -520, left: '50%', marginLeft: -550, opacity: 0.8 }}
+            />
+          </View>
+        ) : null}
         <View
-          key="column"
+          key="app"
           style={
             framed
-              ? { flex: split ? undefined : 1, width: split ? (winW < 1320 ? 560 : 640) : '100%', alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', padding: 32, overflow: 'hidden' }
-              : { flex: 1, width: desktop ? undefined : '100%', alignItems: 'center' }
+              ? { flex: 1, width: '100%', maxWidth: AUTH_CARD_WIDTH, maxHeight: Math.min(AUTH_CARD_MAX_HEIGHT, cardFit ?? AUTH_CARD_MAX_HEIGHT), borderRadius: 28, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, overflow: 'hidden' }
+              : { flex: 1, width: '100%', maxWidth: desktop || landing ? undefined : columnWidth }
           }
         >
-          {authMode === 'card' ? (
-            <View key="glow" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-              <Image
-                source={require('@/assets/brand/hero-glow.png')}
-                resizeMode="stretch"
-                style={{ position: 'absolute', width: 1100, height: 1100, top: -520, left: '50%', marginLeft: -550, opacity: 0.8 }}
-              />
-            </View>
-          ) : null}
-          <View
-            key="app"
-            style={
-              framed
-                ? { flex: 1, width: '100%', maxWidth: AUTH_CARD_WIDTH, maxHeight: AUTH_CARD_MAX_HEIGHT, borderRadius: 28, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, overflow: 'hidden' }
-                : { flex: 1, width: '100%', maxWidth: desktop ? undefined : columnWidth }
-            }
-          >
-            <AuthSplitProvider value={split}>
-              <DesktopProvider value={desktop}>
-                <ToastProvider>
-                  <AuthGuard>
-                    <SessionGuardRunner />
-                    <PushRegistrar />
-                    <BiometricGate>
-                      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'slide_from_right' }}>
-                        <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-                        <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
-                      </Stack>
-                    </BiometricGate>
-                  </AuthGuard>
-                </ToastProvider>
-              </DesktopProvider>
-            </AuthSplitProvider>
-          </View>
+          <AuthCardFitProvider value={setCardFit}>
+          <AuthSplitProvider value={split}>
+            <DesktopProvider value={desktop}>
+              <ToastProvider>
+                <AuthGuard>
+                  <SessionGuardRunner />
+                  <PushRegistrar />
+                  <BiometricGate>
+                    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'slide_from_right' }}>
+                      <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+                      <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+                    </Stack>
+                  </BiometricGate>
+                </AuthGuard>
+              </ToastProvider>
+            </DesktopProvider>
+          </AuthSplitProvider>
+          </AuthCardFitProvider>
         </View>
       </View>
-      {wheel ? (
-        <View key="wheel" style={{ width: '100%', maxWidth: 1240, alignSelf: 'center', paddingHorizontal: 32, paddingBottom: 48 }}>
-          <AppWheel />
-        </View>
-      ) : null}
     </View>
   )
 }

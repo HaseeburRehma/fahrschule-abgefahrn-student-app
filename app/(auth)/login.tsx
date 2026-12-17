@@ -3,9 +3,9 @@
  * Email + password. Students created before passwords existed set one via "Passwort vergessen".
  */
 
-import React, { useRef, useState } from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 import { View, type TextInput } from 'react-native'
-import { router } from 'expo-router'
+import { router, useFocusEffect, usePathname } from 'expo-router'
 import { ArrowRight } from 'phosphor-react-native/src/icons/ArrowRight'
 import { EnvelopeSimple } from 'phosphor-react-native/src/icons/EnvelopeSimple'
 import { LockSimple } from 'phosphor-react-native/src/icons/LockSimple'
@@ -15,7 +15,7 @@ import { FooterPrompt, Spacer } from '@/components/auth/ui'
 import { getSupabase } from '@/lib/supabase/client'
 import { classifyPasswordError, passwordErrorKey } from '@/lib/auth/errors'
 import { useT } from '@/lib/i18n'
-import { useAuthSplit } from '@/components/auth/web-shell'
+import { useAuthCardFit, useAuthSplit, useAuthWebMode } from '@/components/auth/web-shell'
 import { TimeoutError, withTimeout } from '@/lib/async'
 import { loginLockRemainingMs, recordLoginFailure, resetLoginFailures } from '@/lib/auth/throttle'
 
@@ -25,6 +25,21 @@ export default function Login() {
   const t = useT()
   // wide web: the brand panel already shows the big logo
   const split = useAuthSplit()
+  // card / split web: sign-up link right under the form and the card as high as its content
+  const framed = useAuthWebMode(usePathname()) !== 'full'
+  const fitCard = useAuthCardFit()
+  const contentH = useRef(0)
+  const focused = useRef(false)
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true
+      if (framed && contentH.current) fitCard(contentH.current)
+      return () => {
+        focused.current = false
+        fitCard(null)
+      }
+    }, [framed, fitCard]),
+  )
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -109,6 +124,14 @@ export default function Login() {
     }
   }
 
+  const signupPrompt = (
+    <FooterPrompt
+      text={t('auth.login.noAccount')}
+      link={t('auth.login.signup')}
+      onPress={() => router.push('/(auth)/signup' as any)}
+    />
+  )
+
   return (
     <Screen
       glow={-20}
@@ -116,75 +139,84 @@ export default function Login() {
       padded={false}
       gap={0}
       contentStyle={{ paddingHorizontal: 24, paddingTop: 16 }}
-      footer={
-        <FooterPrompt
-          text={t('auth.login.noAccount')}
-          link={t('auth.login.signup')}
-          onPress={() => router.push('/(auth)/signup' as any)}
-        />
-      }
+      footer={framed ? undefined : signupPrompt}
     >
-      {split ? null : <Logo width={170} />}
-      <Spacer h={40} />
-      <HeroTitle line1={t('auth.login.line1')} line2={t('auth.login.line2')} />
-      <Spacer h={12} />
-      <T variant="bodyL" color={C.muted}>{t('auth.login.body')}</T>
-      <Spacer h={26} />
+      <View
+        onLayout={(e) => {
+          if (!framed) return
+          // + content padding (16 top, 32 bottom) + card border
+          contentH.current = Math.ceil(e.nativeEvent.layout.height) + 50
+          if (focused.current) fitCard(contentH.current)
+        }}
+      >
+        {split ? null : <Logo width={170} />}
+        <Spacer h={40} />
+        <HeroTitle line1={t('auth.login.line1')} line2={t('auth.login.line2')} />
+        <Spacer h={12} />
+        <T variant="bodyL" color={C.muted}>{t('auth.login.body')}</T>
+        <Spacer h={26} />
 
-      <View style={{ gap: 16 }}>
-        <Input
-          label={t('auth.field.email')}
-          icon={EnvelopeSimple}
-          placeholder={t('auth.field.emailPh')}
-          value={email}
-          onChangeText={(v) => {
-            setEmail(v)
-            if (emailErr || badCreds) clear()
-          }}
-          error={emailErr ?? badCreds}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="email"
-          maxLength={254}
-          textContentType="username"
-          keyboardType="email-address"
-          inputMode="email"
-          returnKeyType="next"
-          onSubmitEditing={() => pwRef.current?.focus()}
-          submitBehavior="submit"
-        />
-        <Input
-          {...({ ref: pwRef } as object)}
-          label={t('auth.field.password')}
-          icon={LockSimple}
-          placeholder={t('auth.field.passwordPh')}
-          value={password}
-          onChangeText={(v) => {
-            setPassword(v)
-            if (pwErr || badCreds) {
-              setPwErr(null)
-              setBadCreds(false)
-            }
-          }}
-          error={pwErr ?? badCreds}
-          secureTextEntry
-          maxLength={128}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="current-password"
-          textContentType="password"
-          returnKeyType="go"
-          onSubmitEditing={submit}
-        />
-        <LinkButton label={t('auth.login.forgot')} align="right" onPress={goForgot} />
+        <View style={{ gap: 16 }}>
+          <Input
+            label={t('auth.field.email')}
+            icon={EnvelopeSimple}
+            placeholder={t('auth.field.emailPh')}
+            value={email}
+            onChangeText={(v) => {
+              setEmail(v)
+              if (emailErr || badCreds) clear()
+            }}
+            error={emailErr ?? badCreds}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            maxLength={254}
+            textContentType="username"
+            keyboardType="email-address"
+            inputMode="email"
+            returnKeyType="next"
+            onSubmitEditing={() => pwRef.current?.focus()}
+            submitBehavior="submit"
+          />
+          <Input
+            {...({ ref: pwRef } as object)}
+            label={t('auth.field.password')}
+            icon={LockSimple}
+            placeholder={t('auth.field.passwordPh')}
+            value={password}
+            onChangeText={(v) => {
+              setPassword(v)
+              if (pwErr || badCreds) {
+                setPwErr(null)
+                setBadCreds(false)
+              }
+            }}
+            error={pwErr ?? badCreds}
+            secureTextEntry
+            maxLength={128}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="current-password"
+            textContentType="password"
+            returnKeyType="go"
+            onSubmitEditing={submit}
+          />
+          <LinkButton label={t('auth.login.forgot')} align="right" onPress={goForgot} />
+        </View>
+
+        <Spacer h={10} />
+        <Button label={t('auth.login.submit')} iconRight={ArrowRight} onPress={submit} loading={busy} />
+        <Spacer h={18} />
+        <T variant="caption" color={C.dim} style={{ textAlign: 'center', paddingHorizontal: 8 }}>
+          {t('auth.login.legacyHint')}
+        </T>
+        {framed ? (
+          <>
+            <Spacer h={28} />
+            {signupPrompt}
+          </>
+        ) : null}
       </View>
-
-      <Spacer h={10} />
-      <Button label={t('auth.login.submit')} iconRight={ArrowRight} onPress={submit} loading={busy} />
-      <Spacer h={18} />
-      <T variant="caption" color={C.dim} style={{ textAlign: 'center', paddingHorizontal: 8 }}>
-        {t('auth.login.legacyHint')}
-      </T>
     </Screen>
   )
 }

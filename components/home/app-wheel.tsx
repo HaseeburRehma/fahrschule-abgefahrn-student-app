@@ -3,6 +3,6 @@
  * It advertises the phone apps, so it only exists on the web (app-wheel.web.tsx);
  * the native apps render nothing and don't bundle its images.
  */
-export function AppWheel(): null {
+export function AppWheel(_props: { edge?: boolean } = {}): null {
   return null
 }
