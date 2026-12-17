@@ -9,7 +9,7 @@ function builder(table: string) {
   const b: any = {
     then: (ok: any, bad: any) => result().then(ok, bad),
   }
-  for (const op of ['select', 'eq', 'order', 'upsert']) {
+  for (const op of ['select', 'eq', 'order', 'range', 'upsert']) {
     b[op] = (...args: any[]) => {
       calls.push({ table, op, args })
       return b

@@ -23,6 +23,7 @@ import { withTimeout } from '@/lib/async'
 import { normalizeRole, isAdmin as roleIsAdmin } from '@/lib/rbac/permissions'
 import type { Profile, UserRole } from '@/lib/types'
 import { invalidateCache } from '@/lib/cache'
+import { clearAvatarLinks } from '@/lib/avatar'
 
 interface UserContextValue {
   session: any | null
@@ -146,6 +147,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       setLoading(false)
       if (uid !== prev) {
         invalidateCache() // never serve one user's cached rows to another
+        clearAvatarLinks()
         activeUserId.current = uid
         freshFor.current = null
         // Signed out (explicitly, expired refresh token, revoked …) → forget the cached profile.

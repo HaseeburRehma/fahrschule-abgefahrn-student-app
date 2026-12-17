@@ -37,6 +37,7 @@ import { useFeatureFlags } from '@/lib/flags'
 import { formatDate } from '@/lib/format'
 import { ADMIN_MAX_WIDTH, Badge, GREEN, ProgressBar, useSidebar, useWide, type Tone } from '@/components/admin/kit'
 import { useAdminNav } from '@/components/admin/nav'
+import { AvatarPhoto } from '@/components/avatar-photo'
 
 type IconC = React.ComponentType<{ size?: number; color?: string; weight?: 'regular' | 'bold' | 'fill' }>
 
@@ -261,6 +262,7 @@ export default function AdminHome() {
             >
               <View className="h-9 w-9 items-center justify-center rounded-full bg-brand/10">
                 <Text className="font-m-black text-xs text-brand">{name.charAt(0).toUpperCase()}</Text>
+                <AvatarPhoto path={s.profile.avatar_path} />
               </View>
               <View className="flex-1">
                 <Text className="font-m-semibold text-[13px] text-neutral-100" numberOfLines={1}>

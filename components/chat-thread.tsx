@@ -15,7 +15,7 @@ import { de as deLocale } from 'date-fns/locale/de'
 import { enUS } from 'date-fns/locale/en-US'
 import { PaperPlaneTilt } from 'phosphor-react-native/src/icons/PaperPlaneTilt'
 
-import { C, ErrorState, F, T, useToast } from '@/components/ds'
+import { Button, C, ErrorState, F, T, useToast } from '@/components/ds'
 import { getSupabase } from '@/lib/supabase/client'
 import { uniqueChannelName } from '@/lib/supabase/channel'
 import { useTranslation } from '@/lib/i18n'
@@ -91,6 +91,11 @@ export function ChatThread({
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const sendingRef = useRef(false)
+  const [hasOlder, setHasOlder] = useState(false)
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  const olderLoaded = useRef(false)
+  // after loading older messages, don't jump back to the newest one
+  const stickToEnd = useRef(true)
   const listRef = useRef<FlatList<Row>>(null)
   // Latest thread request; responses for an older request / another thread are dropped.
   const reqRef = useRef(0)
@@ -105,8 +110,9 @@ export function ChatThread({
   const load = useCallback(async () => {
     const req = ++reqRef.current
     try {
-      const rows = await fetchThread(studentId)
+      const { rows, hasMore } = await fetchThread(studentId)
       if (!mountedRef.current || req !== reqRef.current) return
+      if (!olderLoaded.current) setHasOlder(hasMore)
       // Merge: keep realtime/optimistic rows that arrived while the fetch was in flight.
       setMessages((prev) => {
         const ids = new Set(rows.map((m) => m.id))
@@ -125,10 +131,34 @@ export function ChatThread({
     }
   }, [studentId, isAdmin])
 
+  async function loadOlder() {
+    const before = messages[0]?.created_at
+    if (!before || loadingOlder) return
+    setLoadingOlder(true)
+    try {
+      const { rows, hasMore } = await fetchThread(studentId, before)
+      if (!mountedRef.current) return
+      olderLoaded.current = true
+      stickToEnd.current = false
+      setMessages((prev) => {
+        const ids = new Set(prev.map((m) => m.id))
+        return [...rows.filter((m) => !ids.has(m.id)), ...prev]
+      })
+      setHasOlder(hasMore)
+    } catch {
+      toast.show(t('ds.error.refresh'), 'error')
+    } finally {
+      if (mountedRef.current) setLoadingOlder(false)
+    }
+  }
+
   useEffect(() => {
     setMessages([])
     setLoading(true)
     setLoadError(false)
+    setHasOlder(false)
+    olderLoaded.current = false
+    stickToEnd.current = true
     load()
     let subscribedOnce = false
     const supabase = getSupabase()
@@ -183,6 +213,7 @@ export function ChatThread({
     const body = text.trim().slice(0, CHAT_MAX_LENGTH)
     if (!body || sendingRef.current) return
     sendingRef.current = true
+    stickToEnd.current = true // own message: show it
     setSending(true)
     setText('')
     try {
@@ -229,7 +260,22 @@ export function ChatThread({
           contentContainerStyle={{ paddingTop: 18, paddingHorizontal: 20, paddingBottom: 12, gap: 12, flexGrow: 1 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
-          onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
+          onContentSizeChange={() => {
+            if (stickToEnd.current) listRef.current?.scrollToEnd({ animated: false })
+          }}
+          onScroll={(e) => {
+            // back near the newest message → follow new messages again
+            const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent
+            if (contentSize.height - contentOffset.y - layoutMeasurement.height < 80) stickToEnd.current = true
+          }}
+          scrollEventThrottle={100}
+          ListHeaderComponent={
+            hasOlder ? (
+              <View style={{ alignItems: 'center', paddingBottom: 4 }}>
+                <Button variant="ghost" label={t('ds.loadOlderMessages')} loading={loadingOlder} onPress={() => void loadOlder()} />
+              </View>
+            ) : null
+          }
           renderItem={({ item }) =>
             item.kind === 'day' ? (
               <View style={{ alignItems: 'center' }}>

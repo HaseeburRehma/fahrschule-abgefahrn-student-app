@@ -1,4 +1,5 @@
 import { getSupabase } from '@/lib/supabase/client'
+import { chunks, fetchAllRows } from '@/lib/paging'
 import type { Profile } from '@/lib/types'
 
 export interface ChatMessage {
@@ -11,14 +12,26 @@ export interface ChatMessage {
   read_at: string | null
 }
 
-export async function fetchThread(studentId: string): Promise<ChatMessage[]> {
-  const { data, error } = await getSupabase()
+/** Messages per request; older ones load on demand. */
+export const THREAD_PAGE = 50
+
+/**
+ * The newest messages of a thread (or the ones before `before`), oldest first.
+ * `hasMore` = older messages exist.
+ */
+export async function fetchThread(
+  studentId: string,
+  before?: string,
+): Promise<{ rows: ChatMessage[]; hasMore: boolean }> {
+  let q = getSupabase()
     .from('chat_messages')
     .select('*')
     .eq('student_id', studentId)
-    .order('created_at', { ascending: true })
+  if (before) q = q.lt('created_at', before)
+  const { data, error } = await q.order('created_at', { ascending: false }).limit(THREAD_PAGE + 1)
   if (error) throw error
-  return (data ?? []) as ChatMessage[]
+  const desc = (data ?? []) as ChatMessage[]
+  return { rows: desc.slice(0, THREAD_PAGE).reverse(), hasMore: desc.length > THREAD_PAGE }
 }
 
 export async function sendMessage(params: {
@@ -65,35 +78,19 @@ export interface Conversation {
 /** Admin: one row per student who has any messages, newest first. */
 export async function fetchConversations(): Promise<Conversation[]> {
   const supabase = getSupabase()
-  const { data, error } = await supabase
-    .from('chat_messages')
-    .select('student_id, from_admin, body, created_at, read_at')
-    .order('created_at', { ascending: false })
-    .limit(1000)
-  if (error) throw error
-
+  const rows = await fetchAllRows<any>((from, to) => supabase.rpc('admin_chat_conversations').range(from, to))
   const byStudent = new Map<string, Conversation>()
-  for (const m of (data ?? []) as any[]) {
-    let conv = byStudent.get(m.student_id)
-    if (!conv) {
-      conv = {
-        student: null,
-        studentId: m.student_id,
-        lastBody: m.body,
-        lastAt: m.created_at, // first seen = newest (desc order)
-        unread: 0,
-      }
-      byStudent.set(m.student_id, conv)
-    }
-    if (!m.from_admin && !m.read_at) conv.unread += 1
+  for (const r of rows) {
+    byStudent.set(r.student_id, {
+      student: null,
+      studentId: r.student_id,
+      lastBody: r.last_body,
+      lastAt: r.last_at,
+      unread: r.unread ?? 0,
+    })
   }
-
-  const ids = [...byStudent.keys()]
-  if (ids.length) {
-    const { data: profs } = await supabase
-      .from('profiles')
-      .select('*')
-      .in('id', ids)
+  for (const part of chunks([...byStudent.keys()])) {
+    const { data: profs } = await supabase.from('profiles').select('*').in('id', part)
     for (const p of (profs ?? []) as Profile[]) {
       const c = byStudent.get(p.id)
       if (c) c.student = p

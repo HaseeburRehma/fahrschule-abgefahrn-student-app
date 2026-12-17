@@ -48,6 +48,7 @@ import {
   useSidebar,
   useWide,
 } from '@/components/admin/kit'
+import { AvatarPhoto } from '@/components/avatar-photo'
 
 const COLS = [
   { key: 'student', flex: 3.2 },
@@ -248,7 +249,7 @@ export default function StudentsList() {
                       className={`flex-row items-center px-4 py-3 hover:bg-neutral-900 active:bg-neutral-900 ${i ? 'border-t border-neutral-900' : ''}`}
                     >
                       <View style={{ flex: COLS[0].flex }} className="flex-row items-center gap-3 pr-3">
-                        <Avatar name={name} muted={!p.is_active} />
+                        <Avatar name={name} muted={!p.is_active} photo={p.avatar_path} />
                         <View className="flex-1">
                           <Text className="font-m-semibold text-sm text-neutral-100" numberOfLines={1}>
                             {name}
@@ -293,7 +294,7 @@ export default function StudentsList() {
                       accessibilityLabel={name}
                       className="flex-row items-center gap-3 rounded-2xl border border-neutral-800 bg-neutral-900 p-3.5 active:opacity-80"
                     >
-                      <Avatar name={name} muted={!p.is_active} />
+                      <Avatar name={name} muted={!p.is_active} photo={p.avatar_path} />
                       <View className="flex-1 gap-1">
                         <View className="flex-row items-center gap-2">
                           <Text className="font-m-semibold flex-shrink text-[15px] text-neutral-100" numberOfLines={1}>
@@ -355,10 +356,11 @@ export default function StudentsList() {
   )
 }
 
-function Avatar({ name, muted }: { name: string; muted?: boolean }) {
+function Avatar({ name, muted, photo }: { name: string; muted?: boolean; photo?: string | null }) {
   return (
     <View className={`h-10 w-10 items-center justify-center rounded-full ${muted ? 'bg-neutral-800' : 'bg-brand/10'}`}>
       <Text className={`font-m-black text-sm ${muted ? 'text-neutral-500' : 'text-brand'}`}>{(name || '?').charAt(0).toUpperCase()}</Text>
+      <AvatarPhoto path={photo} />
     </View>
   )
 }

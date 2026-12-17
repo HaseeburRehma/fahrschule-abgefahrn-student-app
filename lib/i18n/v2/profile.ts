@@ -61,6 +61,13 @@ export const de: Record<string, string> = {
   'profile.v2.edit.birthInvalid': 'Bitte im Format TT.MM.JJJJ eingeben',
   'profile.v2.edit.saved': 'Profil gespeichert',
   'profile.v2.edit.error': 'Konnte nicht gespeichert werden',
+  'profile.v2.photo.change': 'Profilbild ändern',
+  'profile.v2.photo.add': 'Profilbild hinzufügen',
+  'profile.v2.photo.remove': 'Foto entfernen',
+  'profile.v2.photo.saved': 'Profilbild gespeichert',
+  'profile.v2.photo.removed': 'Profilbild entfernt',
+  'profile.v2.photo.error': 'Das Foto konnte nicht gespeichert werden',
+  'profile.v2.photo.update': 'Für Profilbilder bitte die App aktualisieren',
 
   // Mitteilungen
   'notifications.v2.title': 'Mitteilungen',
@@ -174,6 +181,13 @@ export const en: Record<string, string> = {
   'profile.v2.edit.birthInvalid': 'Please use the format DD.MM.YYYY',
   'profile.v2.edit.saved': 'Profile saved',
   'profile.v2.edit.error': "Couldn't be saved",
+  'profile.v2.photo.change': 'Change profile photo',
+  'profile.v2.photo.add': 'Add profile photo',
+  'profile.v2.photo.remove': 'Remove photo',
+  'profile.v2.photo.saved': 'Profile photo saved',
+  'profile.v2.photo.removed': 'Profile photo removed',
+  'profile.v2.photo.error': "The photo couldn't be saved",
+  'profile.v2.photo.update': 'Please update the app to add a profile photo',
 
   // Notifications
   'notifications.v2.title': 'Notifications',

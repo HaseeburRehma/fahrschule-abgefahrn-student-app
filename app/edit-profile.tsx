@@ -5,7 +5,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { ActivityIndicator, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { CalendarDots } from 'phosphor-react-native/src/icons/CalendarDots'
 import { EnvelopeSimple } from 'phosphor-react-native/src/icons/EnvelopeSimple'
@@ -14,9 +14,12 @@ import { Phone } from 'phosphor-react-native/src/icons/Phone'
 import { User } from 'phosphor-react-native/src/icons/User'
 
 import { Button, C, Input, Screen, T, TopBar, useToast } from '@/components/ds'
+import { Pressable } from '@/components/ds/pressable'
 import { useT } from '@/lib/i18n'
 import { useUser } from '@/lib/user-context'
 import { updateMyProfile } from '@/lib/data'
+import { canPickAvatar, pickAvatarJpeg, removeAvatar, saveAvatar } from '@/lib/avatar'
+import { AvatarPhoto } from '@/components/avatar-photo'
 
 /** 'YYYY-MM-DD' → 'DD.MM.YYYY' */
 function isoToDisplay(iso?: string | null): string {
@@ -97,6 +100,44 @@ export default function EditProfile() {
   }, [profile])
 
   const initial = (name.trim() || profile?.email || '?').charAt(0).toUpperCase()
+
+  // ── profile photo ──
+  const avatarPath = profile?.avatar_path ?? null
+  const [photoBusy, setPhotoBusy] = useState(false)
+  async function changePhoto() {
+    const uid = session?.user?.id
+    if (!uid || !profile || photoBusy) return
+    if (!canPickAvatar()) {
+      toast.show(t('profile.v2.photo.update'), 'info')
+      return
+    }
+    setPhotoBusy(true)
+    try {
+      const jpeg = await pickAvatarJpeg()
+      if (!jpeg) return
+      await saveAvatar(uid, jpeg, avatarPath)
+      await refreshProfile()
+      toast.show(t('profile.v2.photo.saved'), 'success')
+    } catch {
+      toast.show(t('profile.v2.photo.error'), 'error')
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+  async function deletePhoto() {
+    const uid = session?.user?.id
+    if (!uid || !avatarPath || photoBusy) return
+    setPhotoBusy(true)
+    try {
+      await removeAvatar(uid, avatarPath)
+      await refreshProfile()
+      toast.show(t('profile.v2.photo.removed'), 'success')
+    } catch {
+      toast.show(t('profile.v2.photo.error'), 'error')
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
 
   async function save() {
     const uid = session?.user?.id
@@ -189,8 +230,15 @@ export default function EditProfile() {
         </View>
       }
     >
-      {/* Avatar */}
-      <View style={{ width: 96, height: 96, alignSelf: 'center' }}>
+      {/* Avatar: tap to choose a photo */}
+      <View style={{ alignSelf: 'center', alignItems: 'center', gap: 10 }}>
+      <Pressable
+        onPress={changePhoto}
+        disabled={!profile || photoBusy}
+        accessibilityRole="button"
+        accessibilityLabel={t(avatarPath ? 'profile.v2.photo.change' : 'profile.v2.photo.add')}
+        style={({ pressed }) => ({ width: 96, height: 96, opacity: pressed ? 0.85 : 1 })}
+      >
         <View
           style={{
             width: 96,
@@ -207,6 +255,12 @@ export default function EditProfile() {
           }}
         >
           <T variant="displayL" color={C.onBrand}>{initial}</T>
+          <AvatarPhoto path={avatarPath} />
+          {photoBusy ? (
+            <View style={{ position: 'absolute', inset: 0, borderRadius: 48, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' }}>
+              <ActivityIndicator color="#fff" />
+            </View>
+          ) : null}
         </View>
         <View
           style={{
@@ -225,6 +279,16 @@ export default function EditProfile() {
         >
           <PencilSimple size={17} color={C.brand} />
         </View>
+      </Pressable>
+      {avatarPath ? (
+        <Pressable onPress={deletePhoto} disabled={photoBusy} hitSlop={8} accessibilityRole="button">
+          {({ pressed }) => (
+            <T variant="labelM" color={C.muted} style={{ opacity: photoBusy ? 0.5 : pressed ? 0.7 : 1 }}>
+              {t('profile.v2.photo.remove')}
+            </T>
+          )}
+        </Pressable>
+      ) : null}
       </View>
 
       <View style={{ gap: 16 }}>

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Stack, useFocusEffect } from 'expo-router'
@@ -25,6 +25,8 @@ import { formatDateTime, formatTime } from '@/lib/format'
 import { Button, Card, ErrorText, Loader } from '@/components/ui'
 import { AppointmentForm, type AppointmentFormMode } from '@/components/admin-appointment-form'
 import type { Profile } from '@/lib/types'
+import { Pager, usePaged } from '@/components/admin/pager'
+import { upcomingPage } from '@/lib/admin-list'
 
 type FormState = { mode: AppointmentFormMode; id?: string } | null
 
@@ -35,6 +37,19 @@ function byStart(a: Appointment, b: Appointment) {
 export default function AdminAppointments() {
   const { t, locale } = useTranslation()
   const [rows, setRows] = useState<AppointmentWithStudent[]>([])
+  const { pg, setPage, pageSize, setPageSize } = usePaged(rows)
+  const scrollRef = useRef<ScrollView>(null)
+  const firstLoad = useRef(true)
+  const goTo = (p: number) => {
+    setPage(p)
+    scrollRef.current?.scrollTo({ y: 0, animated: true })
+  }
+  // oldest first: open on the page with the next upcoming appointment
+  useEffect(() => {
+    if (!firstLoad.current || !rows.length) return
+    firstLoad.current = false
+    setPage(upcomingPage(rows, (a) => a.starts_at, pageSize))
+  }, [rows, pageSize, setPage])
   const [students, setStudents] = useState<Profile[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -110,7 +125,7 @@ export default function AdminAppointments() {
   return (
     <SafeAreaView className="flex-1 bg-black" edges={['bottom']}>
       <Stack.Screen options={{ title: t('admin.appointments') }} />
-      <ScrollView contentContainerClassName="p-5 gap-2" keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerClassName="p-5 gap-2" keyboardShouldPersistTaps="handled">
         {form?.mode === 'create' ? (
           <AppointmentForm
             mode="create"
@@ -139,7 +154,7 @@ export default function AdminAppointments() {
             {t('admin.apptEmpty')}
           </Text>
         ) : (
-          rows.map((r) => {
+          pg.items.map((r) => {
             if (form && form.id === r.id) {
               return (
                 <AppointmentForm
@@ -243,6 +258,7 @@ export default function AdminAppointments() {
             )
           })
         )}
+        <Pager pg={pg} onPage={goTo} pageSize={pageSize} onPageSize={setPageSize} />
       </ScrollView>
     </SafeAreaView>
   )

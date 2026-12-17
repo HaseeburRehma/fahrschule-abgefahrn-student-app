@@ -32,6 +32,15 @@ export const de: Record<string, string> = {
   'home.v2.next.ready': 'Bereit zur Anmeldung',
   'home.v2.next.special': '{n} von 3 erledigt',
   'home.v2.next.licenseDone': 'Geschafft – gute Fahrt!',
+  // App download wheel (Figma 2605:3595 / 2612:7208), web only
+  'home.v2.app.title1': 'Deine Fahrschule',
+  'home.v2.app.title2': 'jetzt als App',
+  'home.v2.app.sub': 'Theorie lernen, beim Live-Unterricht dabei sein und Fahrstunden buchen – direkt vom Handy.',
+  'home.v2.app.b1': 'Theorie lernen, wann du willst',
+  'home.v2.app.b2': 'Live-Unterricht mit deinem Fahrlehrer',
+  'home.v2.app.b3': 'Fahrstunden online buchen',
+  'home.v2.app.b4': 'Direkter Chat mit deiner Fahrschule',
+  'home.v2.app.cta': 'Kostenlos herunterladen',
 
   // Fortschritt (Figma 1277:1284)
   'progress.v2.title1': 'Deine Strecke',
@@ -121,6 +130,15 @@ export const en: Record<string, string> = {
   'home.v2.next.ready': 'Ready to register',
   'home.v2.next.special': '{n} of 3 done',
   'home.v2.next.licenseDone': 'Done – drive safe!',
+  // App download wheel (Figma 2605:3595 / 2612:7208), web only
+  'home.v2.app.title1': 'Your driving school',
+  'home.v2.app.title2': 'now an app',
+  'home.v2.app.sub': 'Learn theory, join live lessons and book driving lessons, straight from your phone.',
+  'home.v2.app.b1': 'Learn theory whenever you want',
+  'home.v2.app.b2': 'Live lessons with your instructor',
+  'home.v2.app.b3': 'Book driving lessons online',
+  'home.v2.app.b4': 'Direct chat with your driving school',
+  'home.v2.app.cta': 'Download free',
 
   // Progress (Figma 1296:2145)
   'progress.v2.title1': 'Your road',

@@ -145,6 +145,14 @@
       "expo-asset",
       "expo-document-picker",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Fahrschule Abgefahrn braucht Zugriff auf deine Fotos, damit du ein Profilbild auswählen kannst.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-local-authentication",
         {
           "faceIDPermission": "Fahrschule Abgefahrn nutzt Face ID, um die App zu entsperren. Du kannst die App-Sperre in den Einstellungen deaktivieren."

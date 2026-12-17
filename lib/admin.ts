@@ -5,6 +5,7 @@
  */
 
 import { getSupabase } from '@/lib/supabase/client'
+import { chunks, fetchAllRows } from '@/lib/paging'
 import { readFunctionError } from '@/lib/auth/errors'
 import type {
   Package,
@@ -16,13 +17,16 @@ import type {
 
 // ── students ────────────────────────────────────────────────────────────────
 export async function fetchStudents(): Promise<Profile[]> {
-  const { data, error } = await getSupabase()
-    .from('profiles')
-    .select('*')
-    .eq('role', 'student')
-    .order('created_at', { ascending: false })
-  if (error) throw error
-  return (data ?? []) as Profile[]
+  const supabase = getSupabase()
+  return fetchAllRows<Profile>((from, to) =>
+    supabase
+      .from('profiles')
+      .select('*')
+      .eq('role', 'student')
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  )
 }
 
 export interface StudentWithPlan {
@@ -35,23 +39,23 @@ export interface StudentWithPlan {
 export async function fetchStudentsWithPlans(): Promise<StudentWithPlan[]> {
   const supabase = getSupabase()
   const [students, sp, topics] = await Promise.all([
-    supabase
-      .from('profiles')
-      .select('*')
-      .eq('role', 'student')
-      .order('created_at', { ascending: false }),
-    supabase
-      .from('student_packages')
-      .select('student_id, packages(id,key,name_de,name_en,price_eur,sort)'),
+    fetchStudents(),
+    fetchAllRows<any>((from, to) =>
+      supabase
+        .from('student_packages')
+        .select('student_id, package_id, packages(id,key,name_de,name_en,price_eur,sort)')
+        .order('student_id')
+        .order('package_id')
+        .range(from, to),
+    ),
     supabase.from('theory_topics').select('*'),
   ])
-  if (students.error) throw students.error
 
   const topicById = new Map<string, TheoryTopic>(
     ((topics.data ?? []) as TheoryTopic[]).map((t) => [t.id, t]),
   )
   const pkgsByStudent = new Map<string, Package[]>()
-  for (const row of (sp.data ?? []) as any[]) {
+  for (const row of sp) {
     const p = row.packages as Package
     if (!p) continue
     const arr = pkgsByStudent.get(row.student_id) ?? []
@@ -59,7 +63,7 @@ export async function fetchStudentsWithPlans(): Promise<StudentWithPlan[]> {
     pkgsByStudent.set(row.student_id, arr)
   }
 
-  return ((students.data ?? []) as Profile[]).map((pr) => ({
+  return students.map((pr) => ({
     profile: pr,
     packages: (pkgsByStudent.get(pr.id) ?? []).sort((a, b) => a.sort - b.sort),
     topic: pr.current_theory_topic_id
@@ -207,12 +211,10 @@ export async function fetchTopics(): Promise<TheoryTopic[]> {
 }
 
 export async function fetchClasses(): Promise<TheoryClass[]> {
-  const { data, error } = await getSupabase()
-    .from('theory_classes')
-    .select('*')
-    .order('starts_at', { ascending: true })
-  if (error) throw error
-  return (data ?? []) as TheoryClass[]
+  const supabase = getSupabase()
+  return fetchAllRows<TheoryClass>((from, to) =>
+    supabase.from('theory_classes').select('*').order('starts_at', { ascending: true }).order('id').range(from, to),
+  )
 }
 
 export async function createClass(input: {
@@ -364,42 +366,31 @@ export interface SentNotification {
 /** Groups the per-recipient notification rows back into "sent" batches
  * (same title/body/type within the same minute) with a recipient count. */
 export async function fetchNotificationHistory(): Promise<SentNotification[]> {
-  const { data, error } = await getSupabase()
-    .from('notifications')
-    .select('title, body, type, created_at')
-    .order('created_at', { ascending: false })
-    .limit(500)
-  if (error) throw error
-  const map = new Map<string, SentNotification>()
-  for (const r of (data ?? []) as any[]) {
-    const m = new Date(r.created_at)
-    m.setSeconds(0, 0)
-    const key = `${r.title}|${r.body ?? ''}|${r.type}|${m.toISOString()}`
-    const ex = map.get(key)
-    if (ex) ex.count += 1
-    else
-      map.set(key, {
-        title: r.title,
-        body: r.body ?? null,
-        type: r.type,
-        created_at: r.created_at,
-        count: 1,
-      })
-  }
-  return [...map.values()]
+  const supabase = getSupabase()
+  const rows = await fetchAllRows<any>((from, to) => supabase.rpc('admin_sent_notifications').range(from, to))
+  return rows.map((r) => ({
+    title: r.title,
+    body: r.body ?? null,
+    type: r.type,
+    created_at: r.created_at,
+    count: r.recipients,
+  }))
 }
 
 // ── intake ──────────────────────────────────────────────────────────────────
 export async function fetchIntake(
   status: 'pending' | 'converted' | 'dismissed' = 'pending',
 ): Promise<SignupIntake[]> {
-  const { data, error } = await getSupabase()
-    .from('signup_intake')
-    .select('*')
-    .eq('status', status)
-    .order('created_at', { ascending: false })
-  if (error) throw error
-  return (data ?? []) as SignupIntake[]
+  const supabase = getSupabase()
+  return fetchAllRows<SignupIntake>((from, to) =>
+    supabase
+      .from('signup_intake')
+      .select('*')
+      .eq('status', status)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  )
 }
 
 export async function setIntakeStatus(

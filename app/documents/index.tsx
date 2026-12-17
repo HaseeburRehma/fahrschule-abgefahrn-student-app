@@ -12,7 +12,8 @@ import { DownloadSimple } from 'phosphor-react-native/src/icons/DownloadSimple'
 import { FileImage } from 'phosphor-react-native/src/icons/FileImage'
 import { FileText } from 'phosphor-react-native/src/icons/FileText'
 
-import { C, ErrorState, Screen, Skeleton, T, TopBar, useToast } from '@/components/ds'
+import { Button, C, ErrorState, Screen, Skeleton, T, TopBar, useToast } from '@/components/ds'
+import { useShowMore } from '@/lib/use-show-more'
 import { useTranslation } from '@/lib/i18n'
 import {
   docExtLabel,
@@ -145,11 +146,14 @@ function DocumentsEmpty({ onAsk }: { onAsk: () => void }) {
   )
 }
 
+const NO_DOCS: DocRow[] = []
+
 export default function DocumentsScreen() {
   const { t } = useTranslation()
   const router = useRouter()
   const toast = useToast()
   const [rows, setRows] = useState<DocRow[] | null>(null)
+  const moreDocs = useShowMore(rows ?? NO_DOCS, 20)
   const [sizes, setSizes] = useState<Record<string, number>>({})
   const [error, setError] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -249,7 +253,7 @@ export default function DocumentsScreen() {
       ) : (
         <>
           <T variant="bodyS" color={C.muted}>{t('documents.v2.subtitle')}</T>
-          {rows.map((d) => (
+          {moreDocs.visible.map((d) => (
             <DocCard
               key={d.id}
               doc={d}
@@ -258,6 +262,7 @@ export default function DocumentsScreen() {
               onDownload={() => download(d)}
             />
           ))}
+          {moreDocs.hasMore ? <Button variant="ghost" label={t('ds.showMore')} onPress={moreDocs.showMore} /> : null}
         </>
       )}
     </Screen>

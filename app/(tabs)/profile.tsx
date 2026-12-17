@@ -25,6 +25,7 @@ import { User } from 'phosphor-react-native/src/icons/User'
 import { Bell } from 'phosphor-react-native/src/icons/Bell'
 
 import { C, Grid, ListGroup, ListRow, Screen, SectionLabel, T, Toggle, useColumns, useDesktop, useToast } from '@/components/ds'
+import { AvatarPhoto } from '@/components/avatar-photo'
 import { LogoutSheet, DeleteAccountSheet } from '@/components/profile/logout-sheet'
 import { LanguageSheet } from '@/components/profile/language-sheet'
 import { useTranslation } from '@/lib/i18n'
@@ -215,6 +216,7 @@ export default function ProfileScreen() {
           }}
         >
           <T variant={split ? 'displayL' : 'headingL'} color={C.onBrand}>{initialOf(profile?.first_name || name)}</T>
+          <AvatarPhoto path={profile?.avatar_path} />
         </View>
         <View style={split ? { alignSelf: 'stretch', gap: 6, alignItems: 'center' } : { flex: 1, minWidth: 0, gap: 4, alignItems: 'flex-start' }}>
           <T variant="headingM" numberOfLines={1} style={split ? { textAlign: 'center' } : undefined}>{name}</T>

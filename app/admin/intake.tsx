@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Stack, useFocusEffect } from 'expo-router'
@@ -16,6 +16,7 @@ import {
 } from '@/lib/admin'
 import { formatDateTime } from '@/lib/format'
 import { Card, Loader } from '@/components/ui'
+import { Pager, usePaged } from '@/components/admin/pager'
 import type { SignupIntake } from '@/lib/types'
 
 function notify(msg: string) {
@@ -23,9 +24,17 @@ function notify(msg: string) {
   else Alert.alert(msg)
 }
 
+const NO_ROWS: SignupIntake[] = []
+
 export default function IntakeQueue() {
   const { t, locale } = useTranslation()
   const [rows, setRows] = useState<SignupIntake[] | null>(null)
+  const { pg, setPage, pageSize, setPageSize } = usePaged(rows ?? NO_ROWS)
+  const scrollRef = useRef<ScrollView>(null)
+  const goTo = (p: number) => {
+    setPage(p)
+    scrollRef.current?.scrollTo({ y: 0, animated: true })
+  }
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const load = useCallback(() => {
@@ -81,13 +90,13 @@ export default function IntakeQueue() {
   return (
     <SafeAreaView className="flex-1 bg-black" edges={['bottom']}>
       <Stack.Screen options={{ title: t('admin.intake') }} />
-      <ScrollView contentContainerClassName="p-5 gap-3">
+      <ScrollView ref={scrollRef} contentContainerClassName="p-5 gap-3">
         {rows.length === 0 ? (
           <Text className="font-m-regular mt-16 text-center text-neutral-400">
             {t('admin.intakeEmpty')}
           </Text>
         ) : (
-          rows.map((r) => {
+          pg.items.map((r) => {
             const name =
               [r.first_name, r.last_name].filter(Boolean).join(' ') || r.email
             const busy = busyId === r.id
@@ -138,6 +147,7 @@ export default function IntakeQueue() {
             )
           })
         )}
+        <Pager pg={pg} onPage={goTo} pageSize={pageSize} onPageSize={setPageSize} />
       </ScrollView>
     </SafeAreaView>
   )

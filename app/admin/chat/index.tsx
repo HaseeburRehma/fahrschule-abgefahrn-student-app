@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 import { FlatList, Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Stack, useFocusEffect, useRouter } from 'expo-router'
@@ -9,11 +9,21 @@ import { fetchConversations, type Conversation } from '@/lib/chat'
 import { displayName } from '@/lib/data'
 import { formatDateTime } from '@/lib/format'
 import { Loader } from '@/components/ui'
+import { Pager, usePaged } from '@/components/admin/pager'
+import { AvatarPhoto } from '@/components/avatar-photo'
+
+const EMPTY: Conversation[] = []
 
 export default function AdminChatList() {
   const { t, locale } = useTranslation()
   const router = useRouter()
   const [rows, setRows] = useState<Conversation[] | null>(null)
+  const { pg, setPage, pageSize, setPageSize } = usePaged<Conversation>(rows ?? EMPTY)
+  const listRef = useRef<FlatList<Conversation>>(null)
+  const goTo = (p: number) => {
+    setPage(p)
+    listRef.current?.scrollToOffset({ offset: 0, animated: true })
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -33,7 +43,8 @@ export default function AdminChatList() {
     <SafeAreaView className="flex-1 bg-black" edges={['bottom']}>
       <Stack.Screen options={{ title: t('admin.chat') }} />
       <FlatList
-        data={rows}
+        ref={listRef}
+        data={rows ? pg.items : rows}
         keyExtractor={(c) => c.studentId}
         contentContainerClassName="p-5 gap-2"
         renderItem={({ item }) => (
@@ -45,6 +56,7 @@ export default function AdminChatList() {
               <Text className="font-m-black text-brand">
                 {(displayName(item.student) || '?').charAt(0).toUpperCase()}
               </Text>
+              <AvatarPhoto path={item.student?.avatar_path} />
             </View>
             <View className="flex-1">
               <Text className="font-m-semibold text-neutral-100">
@@ -65,6 +77,7 @@ export default function AdminChatList() {
             <ChevronRight size={20} color="#6B7280" />
           </Pressable>
         )}
+        ListFooterComponent={<Pager pg={pg} onPage={goTo} pageSize={pageSize} onPageSize={setPageSize} />}
         ListEmptyComponent={
           <Text className="font-m-regular mt-16 text-center text-neutral-400">
             {t('admin.chatEmpty')}

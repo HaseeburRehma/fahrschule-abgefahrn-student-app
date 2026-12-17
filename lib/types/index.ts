@@ -34,6 +34,8 @@ export interface Profile {
   birth_date?: string | null
   streak_days?: number | null
   last_active_on?: string | null
+  /** profile photo in the private 'avatars' bucket (migration 20261218000001) */
+  avatar_path?: string | null
   created_at: string
   updated_at: string
 }
