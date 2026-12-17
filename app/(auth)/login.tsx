@@ -17,6 +17,7 @@ import { classifyPasswordError, passwordErrorKey } from '@/lib/auth/errors'
 import { useT } from '@/lib/i18n'
 import { useAuthCardFit, useAuthSplit, useAuthWebMode } from '@/components/auth/web-shell'
 import { TimeoutError, withTimeout } from '@/lib/async'
+import { webData } from '@/lib/web-data'
 import { loginLockRemainingMs, recordLoginFailure, resetLoginFailures } from '@/lib/auth/throttle'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -138,25 +139,33 @@ export default function Login() {
       keyboard
       padded={false}
       gap={0}
-      contentStyle={{ paddingHorizontal: 24, paddingTop: 16 }}
+      // web card: the same 32 px on every side
+      contentStyle={{ paddingHorizontal: framed ? 32 : 24, paddingTop: framed ? 32 : 16 }}
       footer={framed ? undefined : signupPrompt}
     >
       <View
         onLayout={(e) => {
           if (!framed) return
-          // + content padding (16 top, 32 bottom) + card border
-          contentH.current = Math.ceil(e.nativeEvent.layout.height) + 50
+          // + content padding (32 top, 32 bottom) + card border
+          contentH.current = Math.ceil(e.nativeEvent.layout.height) + 66
           if (focused.current) fitCard(contentH.current)
         }}
       >
-        {split ? null : <Logo width={170} />}
-        <Spacer h={40} />
-        <HeroTitle line1={t('auth.login.line1')} line2={t('auth.login.line2')} />
-        <Spacer h={12} />
-        <T variant="bodyL" color={C.muted}>{t('auth.login.body')}</T>
-        <Spacer h={26} />
+        {/* split layout: the brand panel already shows the big logo */}
+        {split ? null : (
+          <>
+            <Logo width={170} />
+            <Spacer h={framed ? 32 : 40} />
+          </>
+        )}
+        <View {...webData({ fsEnter: '1' })}>
+          <HeroTitle line1={t('auth.login.line1')} line2={t('auth.login.line2')} />
+          <Spacer h={12} />
+          <T variant="bodyL" color={C.muted}>{t('auth.login.body')}</T>
+        </View>
+        <Spacer h={28} />
 
-        <View style={{ gap: 16 }}>
+        <View {...webData({ fsEnter: '2' })} style={{ gap: 16 }}>
           <Input
             label={t('auth.field.email')}
             icon={EnvelopeSimple}
@@ -204,17 +213,20 @@ export default function Login() {
           <LinkButton label={t('auth.login.forgot')} align="right" onPress={goForgot} />
         </View>
 
-        <Spacer h={10} />
-        <Button label={t('auth.login.submit')} iconRight={ArrowRight} onPress={submit} loading={busy} />
-        <Spacer h={18} />
-        <T variant="caption" color={C.dim} style={{ textAlign: 'center', paddingHorizontal: 8 }}>
-          {t('auth.login.legacyHint')}
-        </T>
+        <View {...webData({ fsEnter: '3' })}>
+          <Spacer h={12} />
+          <Button label={t('auth.login.submit')} iconRight={ArrowRight} onPress={submit} loading={busy} />
+          <Spacer h={16} />
+          <T variant="caption" color={C.dim} style={{ textAlign: 'center', paddingHorizontal: 8 }}>
+            {t('auth.login.legacyHint')}
+          </T>
+        </View>
         {framed ? (
-          <>
-            <Spacer h={28} />
+          <View {...webData({ fsEnter: '4' })}>
+            {/* divider between signing in and signing up */}
+            <View style={{ height: 1, backgroundColor: C.line, marginTop: 24, marginBottom: 20 }} />
             {signupPrompt}
-          </>
+          </View>
         ) : null}
       </View>
     </Screen>

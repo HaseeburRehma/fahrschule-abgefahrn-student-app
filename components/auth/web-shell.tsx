@@ -21,6 +21,7 @@ import { ONBOARDING_EMPHASIS } from '@/components/auth/ui'
 import { SCHOOL } from '@/lib/school'
 import { useTranslation } from '@/lib/i18n'
 import { APP_STORE_URL, PLAY_STORE_URL, authWebMode, type AuthWebMode } from '@/lib/auth/web-layout'
+import { webData } from '@/lib/web-data'
 
 export { AUTH_CARD_MAX_HEIGHT, AUTH_CARD_WIDTH } from '@/lib/auth/web-layout'
 
@@ -128,7 +129,7 @@ export function AuthBrandPanel({ compact }: { compact: boolean }) {
           paddingVertical: 48,
         }}
       >
-        <View style={{ maxWidth: 520, gap: 0 }}>
+        <View {...webData({ fsEnter: '0' })} style={{ maxWidth: 520, gap: 0 }}>
           <Logo width={compact ? 200 : 240} />
           <View style={{ height: compact ? 40 : 56 }} />
           <T variant="displayXL">{t('auth.onb.1.line1')}</T>

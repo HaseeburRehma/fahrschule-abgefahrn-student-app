@@ -46,6 +46,8 @@ const CSS = `
 
 /** `edge`: full-bleed band (landing page) instead of a rounded card (home). */
 export function AppWheel({ edge = false }: { edge?: boolean } = {}) {
+  /** landing page only: staggered entrance (web.css [data-fs-enter]) */
+  const enter = (step: string) => (edge ? { 'data-fs-enter': step } : {})
   const { t } = useTranslation()
   const ref = useRef<HTMLElement>(null)
   const [width, setWidth] = useState(0)
@@ -102,6 +104,7 @@ export function AppWheel({ edge = false }: { edge?: boolean } = {}) {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: mobile ? 18 : 24 * ts, textAlign: 'center', position: 'relative', zIndex: 1 }}>
         {/* on phones the headline shrinks below Figma's 430 px frame so each line stays whole */}
         <h2
+          {...enter('1')}
           id="fs-app-wheel-title"
           style={{ margin: 0, fontSize: mobile ? Math.max(24, Math.min(36, (36 * (width - 40)) / 356)) : 64 * ts, lineHeight: 1.15, whiteSpace: 'nowrap', letterSpacing: mobile ? 0 : '-0.01em', fontWeight: 'normal' }}
         >
@@ -109,11 +112,12 @@ export function AppWheel({ edge = false }: { edge?: boolean } = {}) {
           <span style={{ display: 'block', fontFamily: F.blackItalic, color: C.brand }}>{t('home.v2.app.title2')}</span>
         </h2>
 
-        <p style={{ margin: 0, maxWidth: mobile ? 360 : 720, fontFamily: F.regular, fontSize: mobile ? 15 : 16, lineHeight: 1.2, letterSpacing: -0.5, color: 'rgba(255,255,255,0.7)' }}>
+        <p {...enter('2')} style={{ margin: 0, maxWidth: mobile ? 360 : 720, fontFamily: F.regular, fontSize: mobile ? 15 : 16, lineHeight: 1.2, letterSpacing: -0.5, color: 'rgba(255,255,255,0.7)' }}>
           {t('home.v2.app.sub')}
         </p>
 
         <ul
+          {...enter('3')}
           style={{
             listStyle: 'none',
             margin: 0,
@@ -134,13 +138,13 @@ export function AppWheel({ edge = false }: { edge?: boolean } = {}) {
           ))}
         </ul>
 
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: mobile ? 10 : 12 }}>
+        <div {...enter('4')} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: mobile ? 10 : 12 }}>
           <span style={{ fontFamily: F.semibold, fontSize: mobile ? 13 : 15, letterSpacing: '0.02em', color: C.brand }}>{t('home.v2.app.cta')}</span>
           <div style={{ display: 'flex', gap: mobile ? 12 : 16, flexWrap: 'wrap', justifyContent: 'center' }}>
-            <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label="App Store">
+            <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label="App Store" data-fs-lift="">
               <img src={APP_STORE_BADGE} alt="" height={badgeH} width={(badgeH * 179.5) / 60} style={{ display: 'block' }} />
             </a>
-            <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label="Google Play">
+            <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label="Google Play" data-fs-lift="">
               <img src={PLAY_BADGE} alt="" height={badgeH} width={(badgeH * 200) / 60} style={{ display: 'block' }} />
             </a>
           </div>
@@ -148,7 +152,7 @@ export function AppWheel({ edge = false }: { edge?: boolean } = {}) {
       </div>
 
       {/* the wheel: decorative, clipped at the bottom edge like the Figma frame */}
-      <div aria-hidden style={{ position: 'relative', [edge ? 'minHeight' : 'height']: width ? visible * scale : 0, flexGrow: edge ? 1 : undefined, marginTop: gapToWheel, marginLeft: mobile ? -20 : -32, marginRight: mobile ? -20 : -32 }}>
+      <div {...enter('wheel')} aria-hidden style={{ position: 'relative', [edge ? 'minHeight' : 'height']: width ? visible * scale : 0, flexGrow: edge ? 1 : undefined, marginTop: gapToWheel, marginLeft: mobile ? -20 : -32, marginRight: mobile ? -20 : -32 }}>
         {width ? (
           <div style={{ position: 'absolute', left: '50%', top: TOP_RADIUS * scale, width: 0, height: 0, transform: `scale(${scale})` }}>
             <div className="fs-app-wheel-spin" style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0 }}>

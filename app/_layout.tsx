@@ -21,6 +21,7 @@ import { APP_MAX_WIDTH, C, DesktopProvider, ErrorState, ToastProvider } from '@/
 import { StudentSidebar } from '@/components/student-sidebar'
 import { studentDesktop } from '@/lib/desktop-layout'
 import { ADMIN_SHELL_MAX_WIDTH } from '@/components/admin/kit'
+import { webData } from '@/lib/web-data'
 import {
   AUTH_CARD_MAX_HEIGHT,
   AUTH_CARD_WIDTH,
@@ -151,6 +152,7 @@ function AppShell({ columnWidth }: { columnWidth: DimensionValue }) {
         ) : null}
         <View
           key="app"
+          {...(framed ? webData({ fsCard: '' }) : {})}
           style={
             framed
               ? { flex: 1, width: '100%', maxWidth: AUTH_CARD_WIDTH, maxHeight: Math.min(AUTH_CARD_MAX_HEIGHT, cardFit ?? AUTH_CARD_MAX_HEIGHT), borderRadius: 28, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, overflow: 'hidden' }
