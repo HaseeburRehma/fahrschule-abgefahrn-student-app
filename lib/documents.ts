@@ -2,6 +2,7 @@ import { Linking } from 'react-native'
 import * as WebBrowser from 'expo-web-browser'
 
 import { getSupabase } from '@/lib/supabase/client'
+import { fetchAllRows } from '@/lib/paging'
 
 export interface DocRow {
   id: string
@@ -210,12 +211,11 @@ export interface AdminDocRow extends DocRow {
 
 /** All documents (admin sees school-wide + every personal one). */
 export async function fetchAllDocumentsAdmin(): Promise<AdminDocRow[]> {
-  const { data, error } = await getSupabase()
-    .from('documents')
-    .select('*')
-    .order('created_at', { ascending: false })
-  if (error) throw error
-  return ((data ?? []) as any[]).map((d) => ({ ...d, student_id: d.student_id ?? null }))
+  const supabase = getSupabase()
+  const rows = await fetchAllRows<any>((from, to) =>
+    supabase.from('documents').select('*').order('created_at', { ascending: false }).order('id').range(from, to),
+  )
+  return rows.map((d) => ({ ...d, student_id: d.student_id ?? null }))
 }
 
 /** Personal documents of one student. */

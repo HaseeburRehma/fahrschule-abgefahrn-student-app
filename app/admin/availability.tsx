@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Stack, useFocusEffect } from 'expo-router'
@@ -15,15 +15,32 @@ import {
 } from '@/lib/availability'
 import { formatDateTime, formatTime, parseLocalDateTime } from '@/lib/format'
 import { Button, Card, ErrorText, Loader, TextField } from '@/components/ui'
+import { Pager, usePaged } from '@/components/admin/pager'
+import { upcomingPage } from '@/lib/admin-list'
 
 function notify(msg: string) {
   if (Platform.OS === 'web') window.alert(msg)
   else Alert.alert(msg)
 }
 
+const NO_SLOTS: SlotWithCount[] = []
+
 export default function AdminAvailability() {
   const { t, locale } = useTranslation()
   const [rows, setRows] = useState<SlotWithCount[] | null>(null)
+  const { pg, setPage, pageSize, setPageSize } = usePaged(rows ?? NO_SLOTS)
+  const scrollRef = useRef<ScrollView>(null)
+  const firstLoad = useRef(true)
+  const goTo = (p: number) => {
+    setPage(p)
+    scrollRef.current?.scrollTo({ y: 0, animated: true })
+  }
+  // oldest first: open on the page with the next slot
+  useEffect(() => {
+    if (!firstLoad.current || !rows?.length) return
+    firstLoad.current = false
+    setPage(upcomingPage(rows, (x) => x.starts_at, pageSize))
+  }, [rows, pageSize, setPage])
   const [showForm, setShowForm] = useState(false)
   const [date, setDate] = useState('')
   const [from, setFrom] = useState('')
@@ -85,7 +102,7 @@ export default function AdminAvailability() {
   return (
     <SafeAreaView className="flex-1 bg-black" edges={['bottom']}>
       <Stack.Screen options={{ title: t('admin.availability') }} />
-      <ScrollView contentContainerClassName="p-5 gap-3">
+      <ScrollView ref={scrollRef} contentContainerClassName="p-5 gap-3">
         <Pressable
           onPress={() => setShowForm((s) => !s)}
           className="flex-row items-center justify-center gap-2 rounded-2xl bg-brand px-4 py-3.5"
@@ -123,7 +140,7 @@ export default function AdminAvailability() {
             {t('admin.slotsEmpty')}
           </Text>
         ) : (
-          rows.map((s) => (
+          pg.items.map((s) => (
             <View
               key={s.id}
               className="flex-row items-center gap-3 rounded-2xl border border-neutral-800 bg-neutral-900 p-4"
@@ -145,6 +162,7 @@ export default function AdminAvailability() {
             </View>
           ))
         )}
+        <Pager pg={pg} onPage={goTo} pageSize={pageSize} onPageSize={setPageSize} />
       </ScrollView>
     </SafeAreaView>
   )

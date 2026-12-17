@@ -26,7 +26,7 @@ import { FileText } from 'phosphor-react-native/src/icons/FileText'
 import { GraduationCap } from 'phosphor-react-native/src/icons/GraduationCap'
 import { Package } from 'phosphor-react-native/src/icons/Package'
 
-import { C, EmptyState, ErrorState, Screen, SectionLabel, Skeleton, T, TopBar, useToast } from '@/components/ds'
+import { Button, C, EmptyState, ErrorState, Screen, SectionLabel, Skeleton, T, TopBar, useToast } from '@/components/ds'
 import { stripAbbrDots } from '@/lib/format'
 import { useTranslation } from '@/lib/i18n'
 import { useNotifications } from '@/lib/notifications-context'
@@ -175,7 +175,7 @@ export default function NotificationsScreen() {
   const { t, locale } = useTranslation()
   const router = useRouter()
   const toast = useToast()
-  const { items, unreadCount, loading, error, refresh, markAsRead, markAllAsRead, deleteNotification } = useNotifications()
+  const { items, unreadCount, loading, error, refresh, hasMore, loadingMore, loadMore, markAsRead, markAllAsRead, deleteNotification } = useNotifications()
   const [refreshing, setRefreshing] = useState(false)
   const deleting = useRef<Set<string>>(new Set())
 
@@ -283,6 +283,9 @@ export default function NotificationsScreen() {
               <SectionLabel>{t('notifications.v2.earlier')}</SectionLabel>
               {earlier.map(card)}
             </>
+          ) : null}
+          {hasMore ? (
+            <Button variant="secondary" label={t('ds.loadOlder')} loading={loadingMore} onPress={() => void loadMore()} />
           ) : null}
         </>
       )}

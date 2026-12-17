@@ -32,6 +32,8 @@ import { ChipSelect, PackagePicker, TopicPicker } from '@/components/admin-picke
 import { deDateToIso, isoToDeDate, maskDeDate } from '@/components/theory/dates'
 import type { Package, Profile, TheoryClass, TheoryTopic } from '@/lib/types'
 import { StudentPerformanceSection } from '@/components/admin/student-performance'
+import { AvatarPhoto } from '@/components/avatar-photo'
+import { removeAvatar } from '@/lib/avatar'
 
 function notify(msg: string) {
   if (Platform.OS === 'web') window.alert(msg)
@@ -229,6 +231,29 @@ export default function EditStudent() {
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16, width: '100%', maxWidth: 1200, alignSelf: 'center' }}>
         <StudentPerformanceSection studentId={profile.id} topics={topics} code={profile.student_code} />
         <Card className="gap-3">
+          {profile.avatar_path ? (
+            <View className="flex-row items-center gap-3">
+              <View className="h-14 w-14 items-center justify-center rounded-full bg-brand/10">
+                <Text className="font-m-black text-brand">{(profile.first_name || profile.email || '?').charAt(0).toUpperCase()}</Text>
+                <AvatarPhoto path={profile.avatar_path} />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={async () => {
+                  if (!(await confirmDelete(t('admin.v2.photoRemoveConfirm')))) return
+                  try {
+                    await removeAvatar(profile.id, profile.avatar_path)
+                    setProfile({ ...profile, avatar_path: null })
+                  } catch {
+                    notify(t('admin.v2.photoRemoveError'))
+                  }
+                }}
+                className="rounded-full border border-neutral-700 px-3 py-1.5"
+              >
+                <Text className="font-m-semibold text-xs text-neutral-300">{t('admin.v2.photoRemove')}</Text>
+              </Pressable>
+            </View>
+          ) : null}
           <Text className="font-m-regular text-sm text-neutral-400">{profile.email}</Text>
           {profile.birth_date ? (
             <Text className="font-m-regular text-sm text-neutral-400">

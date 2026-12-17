@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 import { Alert, FlatList, Platform, Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Stack, useFocusEffect } from 'expo-router'
@@ -23,6 +23,7 @@ import { fetchStudents } from '@/lib/admin'
 import { displayName } from '@/lib/data'
 import { formatDate } from '@/lib/format'
 import { Button, Card, ErrorText, Loader, TextField } from '@/components/ui'
+import { Pager, usePaged } from '@/components/admin/pager'
 import { StudentPicker } from '@/components/admin-pickers'
 import type { Profile } from '@/lib/types'
 
@@ -43,6 +44,12 @@ function confirmMsg(msg: string): Promise<boolean> {
 export default function AdminDocuments() {
   const { t, locale } = useTranslation()
   const [rows, setRows] = useState<AdminDocRow[]>([])
+  const { pg, setPage, pageSize, setPageSize } = usePaged<AdminDocRow>(rows)
+  const listRef = useRef<FlatList<AdminDocRow>>(null)
+  const goTo = (p: number) => {
+    setPage(p)
+    listRef.current?.scrollToOffset({ offset: 0, animated: true })
+  }
   const [students, setStudents] = useState<Profile[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -157,7 +164,8 @@ export default function AdminDocuments() {
     <SafeAreaView className="flex-1 bg-black" edges={['bottom']}>
       <Stack.Screen options={{ title: t('admin.documents') }} />
       <FlatList
-        data={rows}
+        ref={listRef}
+        data={pg.items}
         keyExtractor={(d) => d.id}
         contentContainerClassName="p-5 gap-2"
         keyboardShouldPersistTaps="handled"
@@ -231,6 +239,7 @@ export default function AdminDocuments() {
             </Pressable>
           </View>
         )}
+        ListFooterComponent={<Pager pg={pg} onPage={goTo} pageSize={pageSize} onPageSize={setPageSize} />}
         ListEmptyComponent={
           loadError ? null : <Text className="font-m-regular mt-8 text-center text-neutral-400">
             {t('documents.empty')}

@@ -1,4 +1,5 @@
 import { getSupabase } from '@/lib/supabase/client'
+import { fetchAllRows } from '@/lib/paging'
 
 export interface Slot {
   id: string
@@ -42,12 +43,11 @@ export async function fetchAvailableSlots(): Promise<SlotWithCount[]> {
 
 /** Admin: all future slots with their booked counts. */
 export async function fetchSlots(): Promise<SlotWithCount[]> {
-  const { data, error } = await getSupabase()
-    .from('availability_slots')
-    .select('*')
-    .order('starts_at', { ascending: true })
-  if (error) throw error
-  return withCounts((data ?? []) as Slot[])
+  const supabase = getSupabase()
+  const rows = await fetchAllRows<Slot>((from, to) =>
+    supabase.from('availability_slots').select('*').order('starts_at', { ascending: true }).order('id').range(from, to),
+  )
+  return withCounts(rows)
 }
 
 export async function createSlot(input: {

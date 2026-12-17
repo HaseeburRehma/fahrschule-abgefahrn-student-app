@@ -53,6 +53,7 @@ import { useUser } from '@/lib/user-context'
 import { fetchMyClasses, splitByTime } from '@/lib/data'
 import { fetchMyRsvp, setRsvp } from '@/lib/rsvp'
 import { fetchMyAppointments, type Appointment } from '@/lib/appointments'
+import { useShowMore } from '@/lib/use-show-more'
 import { addToCalendar } from '@/lib/calendar'
 import { scheduleReminders, REMINDER_LEAD_HOURS } from '@/lib/reminders'
 import type { TheoryClass } from '@/lib/types'
@@ -300,6 +301,7 @@ export default function Schedule() {
   }
 
   const list = tab === 'upcoming' ? upcoming : past
+  const more = useShowMore(list, 20, tab)
 
   let body: React.ReactNode
   if (loading) {
@@ -334,8 +336,16 @@ export default function Schedule() {
     body = (
       <>
         <Grid columns={cols} gap={desktop ? 14 : 16}>
-          {list.map((it) => renderItem(it, tab === 'past'))}
+          {more.visible.map((it) => renderItem(it, tab === 'past'))}
         </Grid>
+        {more.hasMore ? (
+          <Button
+            variant="ghost"
+            style={desktop ? { alignSelf: 'flex-start', minWidth: 320 } : undefined}
+            label={t('ds.showMore')}
+            onPress={more.showMore}
+          />
+        ) : null}
         {tab === 'upcoming' ? (
           <Button
             variant="secondary"

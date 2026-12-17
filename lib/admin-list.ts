@@ -31,6 +31,13 @@ export function paginate<T>(list: T[], page: number, size: number): PageInfo<T> 
   return { items, page: p, pages, total, from: total ? start + 1 : 0, to: start + items.length }
 }
 
+/** For lists sorted oldest first: the page holding the next upcoming item (else the last page). */
+export function upcomingPage<T>(list: T[], startsAt: (x: T) => string, size: number, now = Date.now()): number {
+  const next = list.findIndex((x) => new Date(startsAt(x)).getTime() >= now)
+  const at = next < 0 ? list.length - 1 : next
+  return Math.max(1, Math.floor(Math.max(0, at) / Math.max(1, size)) + 1)
+}
+
 /**
  * Page buttons to show: always the first and last page, the current page with
  * one neighbour on each side, and 'gap' where pages are left out.

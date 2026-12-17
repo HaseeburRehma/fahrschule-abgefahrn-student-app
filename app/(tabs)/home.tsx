@@ -19,6 +19,7 @@ import { SteeringWheel } from 'phosphor-react-native/src/icons/SteeringWheel'
 import { C, Card, ErrorState, Grid, HeroTitle, IconButton, IconTile, LoadingScreenSkeleton, Pill, Screen, T, useColumns, useDesktop, useToast, PulseRing } from '@/components/ds'
 import { ProgressRing } from '@/components/home/progress-ring'
 import { SpecialDrivesSheet } from '@/components/home/special-drives-sheet'
+import { AppWheel } from '@/components/home/app-wheel'
 import { computeJourney, loadTheoryCounts, longDate, shortDate, timeRange, type Journey, type Stage } from '@/components/home/journey'
 import { useTranslation } from '@/lib/i18n'
 import { useUser } from '@/lib/user-context'
@@ -325,6 +326,9 @@ export default function Home() {
           onPress={() => router.push('/chat' as any)}
         />
       </Grid>
+
+      {/* web only: the phone apps render nothing here */}
+      <AppWheel />
 
       <SpecialDrivesSheet visible={sheet} onClose={() => setSheet(false)} />
     </Screen>

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 import { FlatList, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Stack, useFocusEffect } from 'expo-router'
@@ -8,10 +8,19 @@ import { useTranslation } from '@/lib/i18n'
 import { fetchNotificationHistory, type SentNotification } from '@/lib/admin'
 import { formatDateTime } from '@/lib/format'
 import { Card, Loader } from '@/components/ui'
+import { Pager, usePaged } from '@/components/admin/pager'
+
+const EMPTY: SentNotification[] = []
 
 export default function NotificationHistory() {
   const { t, locale } = useTranslation()
   const [rows, setRows] = useState<SentNotification[] | null>(null)
+  const { pg, setPage, pageSize, setPageSize } = usePaged<SentNotification>(rows ?? EMPTY)
+  const listRef = useRef<FlatList<SentNotification>>(null)
+  const goTo = (p: number) => {
+    setPage(p)
+    listRef.current?.scrollToOffset({ offset: 0, animated: true })
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -31,7 +40,8 @@ export default function NotificationHistory() {
     <SafeAreaView className="flex-1 bg-black" edges={['bottom']}>
       <Stack.Screen options={{ title: t('admin.history') }} />
       <FlatList
-        data={rows}
+        ref={listRef}
+        data={rows ? pg.items : rows}
         keyExtractor={(r, i) => `${r.created_at}-${i}`}
         contentContainerClassName="p-5 gap-2"
         renderItem={({ item }) => (
@@ -55,6 +65,7 @@ export default function NotificationHistory() {
             </View>
           </Card>
         )}
+        ListFooterComponent={<Pager pg={pg} onPage={goTo} pageSize={pageSize} onPageSize={setPageSize} />}
         ListEmptyComponent={
           <Text className="font-m-regular mt-16 text-center text-neutral-400">
             {t('admin.historyEmpty')}

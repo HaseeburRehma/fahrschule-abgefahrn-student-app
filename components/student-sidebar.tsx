@@ -24,6 +24,7 @@ import { Plus } from 'phosphor-react-native/src/icons/Plus'
 import { ShieldCheck } from 'phosphor-react-native/src/icons/ShieldCheck'
 
 import { C, GLOW, Logo, T } from '@/components/ds'
+import { AvatarPhoto } from '@/components/avatar-photo'
 import { LOGO_FULL_XML } from '@/components/ds/logo-xml'
 import { Pressable } from '@/components/ds/pressable'
 import { useT } from '@/lib/i18n'
@@ -231,6 +232,7 @@ export function StudentSidebar() {
                 }}
               >
                 <T variant="titleM" color={C.brand}>{initial}</T>
+                <AvatarPhoto path={profile?.avatar_path} />
               </View>
               {rail ? null : (
                 <>

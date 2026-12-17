@@ -7,6 +7,7 @@
  */
 
 import { getSupabase } from '@/lib/supabase/client'
+import { fetchAllRows } from '@/lib/paging'
 import type { ImportFormat, PreviewRow } from '@/lib/student-import'
 import { MIME_BY_FORMAT } from '@/lib/student-import'
 import { berlinDay } from '@/lib/performance'
@@ -320,9 +321,8 @@ export interface TopicStat {
 }
 
 export async function fetchPerformance(): Promise<StudentPerformance[]> {
-  const { data, error } = await getSupabase().rpc('admin_student_performance')
-  if (error) throw error
-  return (data ?? []) as StudentPerformance[]
+  const supabase = getSupabase()
+  return fetchAllRows<StudentPerformance>((from, to) => supabase.rpc('admin_student_performance').range(from, to))
 }
 
 export async function fetchTopicStats(studentId: string): Promise<TopicStat[]> {

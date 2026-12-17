@@ -1,4 +1,5 @@
 import { getSupabase } from '@/lib/supabase/client'
+import { fetchAllRows } from '@/lib/paging'
 import { cached, invalidateCache } from '@/lib/cache'
 
 /** Map of classId → attending(true/false) for the current student. */
@@ -55,12 +56,17 @@ export async function fetchClassAttendance(
 
 /** Saved spots per class (admin list): classId → number of students coming. */
 export async function fetchSpotCounts(): Promise<Map<string, number>> {
-  const { data, error } = await getSupabase()
-    .from('class_rsvp')
-    .select('class_id')
-    .eq('attending', true)
-  if (error) throw error
+  const supabase = getSupabase()
+  const rows = await fetchAllRows<{ class_id: string }>((from, to) =>
+    supabase
+      .from('class_rsvp')
+      .select('class_id')
+      .eq('attending', true)
+      .order('class_id')
+      .order('student_id')
+      .range(from, to),
+  )
   const m = new Map<string, number>()
-  for (const r of (data ?? []) as any[]) m.set(r.class_id, (m.get(r.class_id) ?? 0) + 1)
+  for (const r of rows) m.set(r.class_id, (m.get(r.class_id) ?? 0) + 1)
   return m
 }

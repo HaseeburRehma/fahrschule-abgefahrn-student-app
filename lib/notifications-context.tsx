@@ -30,12 +30,32 @@ interface NotificationsContextValue {
   error: boolean
   /** resolves to false when the request failed (callers may toast) */
   refresh: () => Promise<boolean>
+  /** more (older) notifications exist on the server */
+  hasMore: boolean
+  loadingMore: boolean
+  /** append the next page of older notifications */
+  loadMore: () => Promise<void>
   markAsRead: (id: string) => Promise<void>
   markAllAsRead: () => Promise<void>
   deleteNotification: (id: string) => Promise<void>
 }
 
 const NotificationsContext = createContext<NotificationsContextValue | null>(null)
+
+/** Notifications per request; older ones load on demand. */
+export const NOTIFICATIONS_PAGE = 30
+
+/**
+ * Put a freshly fetched first page in front of what is already shown, keeping
+ * older pages the user loaded (and anything newer the fetch didn't include).
+ */
+export function mergeFirstPage(prev: NotificationRow[], page: NotificationRow[], full: boolean): NotificationRow[] {
+  if (!full) return page // the page holds everything there is
+  const oldest = page[page.length - 1]?.created_at ?? ''
+  const ids = new Set(page.map((n) => n.id))
+  const older = prev.filter((n) => !ids.has(n.id) && String(n.created_at) < String(oldest))
+  return [...page, ...older]
+}
 
 export function NotificationsProvider({
   children,
@@ -48,6 +68,10 @@ export function NotificationsProvider({
   const [items, setItems] = useState<NotificationRow[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const loadingMoreRef = useRef(false)
+  const olderLoaded = useRef(false)
   const activeUser = useRef<string | null>(null)
 
   const refresh = useCallback(async (): Promise<boolean> => {
@@ -64,10 +88,15 @@ export function NotificationsProvider({
         .select('*')
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
-        .limit(50)
+        .limit(NOTIFICATIONS_PAGE)
       if (error) throw error
       if (activeUser.current === userId) {
-        setItems((data ?? []) as NotificationRow[])
+        const page = (data ?? []) as NotificationRow[]
+        const full = page.length === NOTIFICATIONS_PAGE
+        setItems((prev) => mergeFirstPage(prev, page, full))
+        // once older pages are shown, their own "more" state stays in charge
+        if (!olderLoaded.current || !full) setHasMore(full)
+        if (!full) olderLoaded.current = false
         setError(false)
       }
       return true
@@ -80,8 +109,41 @@ export function NotificationsProvider({
     }
   }, [userId])
 
+  const loadMore = useCallback(async () => {
+    if (!userId || loadingMoreRef.current) return
+    const oldest = items[items.length - 1]?.created_at
+    if (!oldest) return
+    loadingMoreRef.current = true
+    setLoadingMore(true)
+    try {
+      const { data, error } = await getSupabase()
+        .from('notifications')
+        .select('*')
+        .eq('user_id', userId)
+        .lt('created_at', oldest)
+        .order('created_at', { ascending: false })
+        .limit(NOTIFICATIONS_PAGE)
+      if (error) throw error
+      if (activeUser.current !== userId) return
+      const page = (data ?? []) as NotificationRow[]
+      olderLoaded.current = true
+      setItems((prev) => {
+        const ids = new Set(prev.map((n) => n.id))
+        return [...prev, ...page.filter((n) => !ids.has(n.id))]
+      })
+      setHasMore(page.length === NOTIFICATIONS_PAGE)
+    } catch {
+      /* keep what is shown; the button stays for another try */
+    } finally {
+      loadingMoreRef.current = false
+      setLoadingMore(false)
+    }
+  }, [userId, items])
+
   useEffect(() => {
     activeUser.current = userId
+    olderLoaded.current = false
+    setHasMore(false)
     if (!userId) {
       setItems([])
       setError(false)
@@ -197,11 +259,14 @@ export function NotificationsProvider({
       loading,
       error,
       refresh,
+      hasMore,
+      loadingMore,
+      loadMore,
       markAsRead,
       markAllAsRead,
       deleteNotification,
     }),
-    [items, unreadCount, loading, error, refresh, markAsRead, markAllAsRead, deleteNotification],
+    [items, unreadCount, loading, error, refresh, hasMore, loadingMore, loadMore, markAsRead, markAllAsRead, deleteNotification],
   )
 
   return (

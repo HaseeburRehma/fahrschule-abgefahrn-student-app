@@ -1,4 +1,5 @@
 import { getSupabase } from '@/lib/supabase/client'
+import { chunks, fetchAllRows } from '@/lib/paging'
 import { cached, invalidateCache } from '@/lib/cache'
 import type { Profile } from '@/lib/types'
 
@@ -124,19 +125,13 @@ export interface AppointmentWithStudent extends Appointment {
 
 export async function fetchAllAppointments(): Promise<AppointmentWithStudent[]> {
   const supabase = getSupabase()
-  const { data, error } = await supabase
-    .from('appointments')
-    .select('*')
-    .order('starts_at', { ascending: true })
-  if (error) throw error
-  const rows = (data ?? []) as Appointment[]
+  const rows = await fetchAllRows<Appointment>((from, to) =>
+    supabase.from('appointments').select('*').order('starts_at', { ascending: true }).order('id').range(from, to),
+  )
   const ids = [...new Set(rows.map((r) => r.student_id))]
   const byId = new Map<string, Profile>()
-  if (ids.length) {
-    const { data: profs } = await supabase
-      .from('profiles')
-      .select('*')
-      .in('id', ids)
+  for (const part of chunks(ids)) {
+    const { data: profs } = await supabase.from('profiles').select('*').in('id', part)
     for (const p of (profs ?? []) as Profile[]) byId.set(p.id, p)
   }
   return rows.map((r) => ({ ...r, student: byId.get(r.student_id) ?? null }))

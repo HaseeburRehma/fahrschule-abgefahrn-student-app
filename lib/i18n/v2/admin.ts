@@ -60,6 +60,9 @@ export const de: Record<string, string> = {
   'admin.v2.badExamDate': 'Ungültiges Prüfungsdatum. Bitte TT.MM.JJJJ verwenden.',
   'admin.v2.badLicenseClass': 'Bitte eine Führerscheinklasse angeben.',
   'admin.v2.birthDate': 'Geburtsdatum',
+  'admin.v2.photoRemove': 'Profilbild entfernen',
+  'admin.v2.photoRemoveConfirm': 'Profilbild dieses Schülers entfernen?',
+  'admin.v2.photoRemoveError': 'Das Profilbild konnte nicht entfernt werden.',
   // Sign-up code
   'admin.v2.signupCode': 'Anmeldecode',
   'admin.flags.title': 'Schalter (Feature-Flags)',
@@ -152,6 +155,9 @@ export const en: Record<string, string> = {
   'admin.v2.badExamDate': 'Invalid exam date. Please use DD.MM.YYYY.',
   'admin.v2.badLicenseClass': 'Please enter a licence class.',
   'admin.v2.birthDate': 'Date of birth',
+  'admin.v2.photoRemove': 'Remove profile photo',
+  'admin.v2.photoRemoveConfirm': "Remove this student's profile photo?",
+  'admin.v2.photoRemoveError': "The profile photo couldn't be removed.",
   // Sign-up code
   'admin.v2.signupCode': 'Sign-up code',
   'admin.flags.title': 'Switches (feature flags)',

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Stack, useFocusEffect, useRouter } from 'expo-router'
@@ -10,6 +10,8 @@ import { createClass, fetchClasses, fetchTopics } from '@/lib/admin'
 import { fetchSpotCounts } from '@/lib/rsvp'
 import { formatDateTime, parseLocalDateTime } from '@/lib/format'
 import { Button, Card, ErrorText, TextField } from '@/components/ui'
+import { Pager, usePaged } from '@/components/admin/pager'
+import { upcomingPage } from '@/lib/admin-list'
 import { TopicPicker } from '@/components/admin-pickers'
 import type { TheoryClass, TheoryTopic } from '@/lib/types'
 import { classTitlesForTopic, defaultEndIso } from '@/lib/theory-plan'
@@ -24,6 +26,19 @@ export default function ClassesAdmin() {
   const router = useRouter()
 
   const [classes, setClasses] = useState<TheoryClass[]>([])
+  const { pg, setPage, pageSize, setPageSize } = usePaged(classes)
+  const scrollRef = useRef<ScrollView>(null)
+  const firstLoad = useRef(true)
+  const goTo = (p: number) => {
+    setPage(p)
+    scrollRef.current?.scrollTo({ y: 0, animated: true })
+  }
+  // oldest first: open on the page with the next class
+  useEffect(() => {
+    if (!firstLoad.current || !classes.length) return
+    firstLoad.current = false
+    setPage(upcomingPage(classes, (x) => x.starts_at, pageSize))
+  }, [classes, pageSize, setPage])
   const [topics, setTopics] = useState<TheoryTopic[]>([])
   const [showForm, setShowForm] = useState(false)
 
@@ -106,7 +121,7 @@ export default function ClassesAdmin() {
   return (
     <SafeAreaView className="flex-1 bg-black" edges={['bottom']}>
       <Stack.Screen options={{ title: t('admin.classes') }} />
-      <ScrollView contentContainerClassName="p-5 gap-3">
+      <ScrollView ref={scrollRef} contentContainerClassName="p-5 gap-3">
         <Pressable
           onPress={() => setShowForm((s) => !s)}
           className="flex-row items-center justify-center gap-2 rounded-2xl bg-brand px-4 py-3.5"
@@ -156,7 +171,7 @@ export default function ClassesAdmin() {
             {t('admin.noClasses')}
           </Text>
         ) : (
-          classes.map((c) => (
+          pg.items.map((c) => (
             <Pressable
               key={c.id}
               onPress={() => router.push(`/admin/classes/${c.id}`)}
@@ -180,6 +195,7 @@ export default function ClassesAdmin() {
             </Pressable>
           ))
         )}
+        <Pager pg={pg} onPage={goTo} pageSize={pageSize} onPageSize={setPageSize} />
       </ScrollView>
     </SafeAreaView>
   )
