@@ -11,7 +11,7 @@ import { ArrowLeft } from 'phosphor-react-native/src/icons/ArrowLeft'
 import { Phone } from 'phosphor-react-native/src/icons/Phone'
 import { SteeringWheel } from 'phosphor-react-native/src/icons/SteeringWheel'
 
-import { C, IconButton, Screen, T } from '@/components/ds'
+import { C, IconButton, Screen, T, useDesktop } from '@/components/ds'
 import { ChatThread } from '@/components/chat-thread'
 import { useT } from '@/lib/i18n'
 import { useUser } from '@/lib/user-context'
@@ -22,15 +22,18 @@ const HEADER_H = 64
 function ChatHeader() {
   const t = useT()
   const back = () => (router.canGoBack() ? router.back() : router.replace('/home' as any))
+  // Desktop: a rounded card like the rest of the page instead of a full-width bar.
+  const desktop = useDesktop()
   return (
     <View
       style={{
         height: HEADER_H,
         backgroundColor: C.card,
-        paddingHorizontal: 20,
+        paddingHorizontal: desktop ? 14 : 20,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
+        ...(desktop ? { borderRadius: 20, borderWidth: 1, borderColor: C.line, marginTop: 8 } : null),
       }}
     >
       <IconButton icon={ArrowLeft} onPress={back} accessibilityLabel={t('ds.back')} />

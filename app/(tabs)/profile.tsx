@@ -24,7 +24,7 @@ import { Trash } from 'phosphor-react-native/src/icons/Trash'
 import { User } from 'phosphor-react-native/src/icons/User'
 import { Bell } from 'phosphor-react-native/src/icons/Bell'
 
-import { C, ListGroup, ListRow, Screen, SectionLabel, T, Toggle, useToast } from '@/components/ds'
+import { C, Grid, ListGroup, ListRow, Screen, SectionLabel, T, Toggle, useColumns, useDesktop, useToast } from '@/components/ds'
 import { LogoutSheet, DeleteAccountSheet } from '@/components/profile/logout-sheet'
 import { LanguageSheet } from '@/components/profile/language-sheet'
 import { useTranslation } from '@/lib/i18n'
@@ -175,19 +175,23 @@ export default function ProfileScreen() {
   const version = Constants.expoConfig?.version ?? '1.0'
   const go = (path: string) => () => router.push(path as any)
 
-  return (
-    <Screen glow={-50} tabBar gap={14} contentStyle={{ paddingTop: 8 }}>
-      <T variant="headingXL">{t('profile.v2.title')}</T>
+  // Desktop: account card + sign-out on the left, setting groups on the right
+  // (two columns of groups when there is room). Phones keep the single column.
+  const desktop = useDesktop()
+  const cols = useColumns(340, 3)
+  const split = cols >= 2
+  const groupCols = cols >= 3 ? 2 : 1
+  const avatar = split ? 84 : 58
 
-      {/* Header card → Profil bearbeiten */}
+  const headerCard = (
       <Pressable
         onPress={go('/edit-profile')}
         accessibilityRole="button"
         style={({ pressed }) => ({
-          flexDirection: 'row',
+          flexDirection: split ? 'column' : 'row',
           alignItems: 'center',
           gap: 14,
-          padding: 16,
+          padding: split ? 24 : 16,
           borderRadius: 20,
           backgroundColor: C.card,
           borderWidth: 1,
@@ -197,9 +201,9 @@ export default function ProfileScreen() {
       >
         <View
           style={{
-            width: 58,
-            height: 58,
-            borderRadius: 29,
+            width: avatar,
+            height: avatar,
+            borderRadius: avatar / 2,
             backgroundColor: C.brand,
             alignItems: 'center',
             justifyContent: 'center',
@@ -210,10 +214,10 @@ export default function ProfileScreen() {
             elevation: 5,
           }}
         >
-          <T variant="headingL" color={C.onBrand}>{initialOf(profile?.first_name || name)}</T>
+          <T variant={split ? 'displayL' : 'headingL'} color={C.onBrand}>{initialOf(profile?.first_name || name)}</T>
         </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 4, alignItems: 'flex-start' }}>
-          <T variant="headingM" numberOfLines={1}>{name}</T>
+        <View style={split ? { alignSelf: 'stretch', gap: 6, alignItems: 'center' } : { flex: 1, minWidth: 0, gap: 4, alignItems: 'flex-start' }}>
+          <T variant="headingM" numberOfLines={1} style={split ? { textAlign: 'center' } : undefined}>{name}</T>
           {profile?.email ? (
             <T variant="bodyS" color={C.muted} numberOfLines={1}>{profile.email}</T>
           ) : null}
@@ -221,16 +225,23 @@ export default function ProfileScreen() {
             <T variant="labelM" color={C.brand} numberOfLines={1}>{roleLabel}</T>
           </View>
         </View>
-        <CaretRight size={22} color={C.dim} />
+        {split ? null : <CaretRight size={22} color={C.dim} />}
       </Pressable>
+  )
 
+  const accountGroup = (
+    <>
       <SectionLabel>{t('profile.v2.section.account')}</SectionLabel>
       <ListGroup>
         <ListRow icon={User} title={t('profile.v2.editProfile')} onPress={go('/edit-profile')} />
         <ListRow icon={GraduationCap} title={t('profile.v2.exams')} onPress={go('/exams')} />
         <ListRow icon={FileText} title={t('profile.v2.documents')} onPress={go('/documents')} />
       </ListGroup>
+    </>
+  )
 
+  const appGroup = (
+    <>
       <SectionLabel>{t('profile.v2.section.app')}</SectionLabel>
       <ListGroup>
         <ListRow
@@ -253,30 +264,69 @@ export default function ProfileScreen() {
           />
         ) : null}
       </ListGroup>
+    </>
+  )
 
+  const schoolGroup = (
+    <>
       <SectionLabel>{t('profile.v2.section.school')}</SectionLabel>
       <ListGroup>
         <ListRow icon={Info} title={t('profile.v2.info')} onPress={go('/info')} />
         <ListRow icon={ChatCircleDots} title={t('profile.v2.chat')} onPress={go('/chat')} />
       </ListGroup>
+    </>
+  )
 
-      {isAdmin ? (
-        <>
-          <SectionLabel>{t('profile.v2.section.admin')}</SectionLabel>
-          <ListGroup>
-            <ListRow icon={ShieldCheck} title={t('profile.v2.admin')} onPress={go('/admin')} />
-          </ListGroup>
-        </>
-      ) : null}
+  const adminGroup = isAdmin ? (
+    <>
+      <SectionLabel>{t('profile.v2.section.admin')}</SectionLabel>
+      <ListGroup>
+        <ListRow icon={ShieldCheck} title={t('profile.v2.admin')} onPress={go('/admin')} />
+      </ListGroup>
+    </>
+  ) : null
 
+  const exitGroup = (
       <ListGroup>
         <ListRow icon={SignOut} title={t('profile.v2.logout')} danger onPress={() => setLogoutOpen(true)} />
         {isStudent ? (
           <ListRow icon={Trash} title={t('profile.v2.deleteAccount')} danger onPress={() => setDeleteOpen(true)} />
         ) : null}
       </ListGroup>
+  )
 
-      <T variant="caption" color={C.dim}>{t('profile.v2.version', { v: version })}</T>
+  const versionLine = <T variant="caption" color={C.dim}>{t('profile.v2.version', { v: version })}</T>
+
+  return (
+    <Screen glow={-50} tabBar gap={14} wide={split} contentStyle={{ paddingTop: 8 }}>
+      <T variant={desktop ? 'displayL' : 'headingXL'}>{t('profile.v2.title')}</T>
+
+      {split ? (
+        <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}>
+          <View style={{ width: 340, gap: 14 }}>
+            {headerCard}
+            {exitGroup}
+            {versionLine}
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Grid columns={groupCols} gap={20}>
+              {[accountGroup, appGroup, schoolGroup, adminGroup].filter(Boolean).map((g, i) => (
+                <View key={i} style={{ gap: 14 }}>{g}</View>
+              ))}
+            </Grid>
+          </View>
+        </View>
+      ) : (
+        <>
+          {headerCard}
+          {accountGroup}
+          {appGroup}
+          {schoolGroup}
+          {adminGroup}
+          {exitGroup}
+          {versionLine}
+        </>
+      )}
 
       <LanguageSheet visible={langOpen} onClose={() => setLangOpen(false)} />
       <LogoutSheet
