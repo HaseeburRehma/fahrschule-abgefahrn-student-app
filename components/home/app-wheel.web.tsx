@@ -44,7 +44,8 @@ const CSS = `
 .fs-app-wheel a:focus-visible { outline: 2px solid ${C.brand}; outline-offset: 3px; border-radius: 10px }
 `
 
-export function AppWheel() {
+/** `edge`: full-bleed band (landing page) instead of a rounded card (home). */
+export function AppWheel({ edge = false }: { edge?: boolean } = {}) {
   const { t } = useTranslation()
   const ref = useRef<HTMLElement>(null)
   const [width, setWidth] = useState(0)
@@ -60,7 +61,8 @@ export function AppWheel() {
 
   const mobile = width < MOBILE_MAX
   // Desktop: Figma section is 1728 wide. Mobile: 430 wide with the wheel at 0.5514×.
-  const scale = mobile ? (0.5514 * width) / 430 : width / 1728
+  // (desktop phones never get smaller than 0.6×, so tablets still see big screens)
+  const scale = mobile ? (0.5514 * width) / 430 : Math.max(0.6, width / 1728)
   // Text follows Figma's 1240 px content column, but never below the mobile sizes.
   const ts = mobile ? 1 : Math.max(0.75, Math.min(1, width / 1240))
   const visible = mobile ? PHONE_H + 47 : PHONE_H * 0.89 // how much of the top phone shows
@@ -77,7 +79,7 @@ export function AppWheel() {
       style={{
         position: 'relative',
         overflow: 'hidden',
-        borderRadius: 24,
+        borderRadius: edge ? 0 : 24,
         backgroundColor: '#040404',
         backgroundImage: [
           // vertical "curtain" folds (Figma CTA BG: 21 stripes over the glow)
@@ -91,6 +93,8 @@ export function AppWheel() {
         paddingRight: mobile ? 20 : 32,
         boxSizing: 'border-box',
         minHeight: 200,
+        // landing page: grow to the window height, the extra room goes to the wheel
+        ...(edge ? { flexGrow: 1, display: 'flex', flexDirection: 'column' as const } : null),
       }}
     >
       <style>{CSS}</style>
@@ -144,7 +148,7 @@ export function AppWheel() {
       </div>
 
       {/* the wheel: decorative, clipped at the bottom edge like the Figma frame */}
-      <div aria-hidden style={{ position: 'relative', height: width ? visible * scale : 0, marginTop: gapToWheel, marginLeft: mobile ? -20 : -32, marginRight: mobile ? -20 : -32 }}>
+      <div aria-hidden style={{ position: 'relative', [edge ? 'minHeight' : 'height']: width ? visible * scale : 0, flexGrow: edge ? 1 : undefined, marginTop: gapToWheel, marginLeft: mobile ? -20 : -32, marginRight: mobile ? -20 : -32 }}>
         {width ? (
           <div style={{ position: 'absolute', left: '50%', top: TOP_RADIUS * scale, width: 0, height: 0, transform: `scale(${scale})` }}>
             <div className="fs-app-wheel-spin" style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0 }}>

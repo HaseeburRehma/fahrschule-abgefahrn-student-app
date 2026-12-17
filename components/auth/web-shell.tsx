@@ -34,6 +34,11 @@ const SplitContext = createContext(false)
 export const useAuthSplit = () => useContext(SplitContext)
 export const AuthSplitProvider = SplitContext.Provider
 
+const CardFitContext = createContext<(height: number | null) => void>(() => {})
+/** Card / split web: a short screen reports its content height so the card shrinks to it (null = default). */
+export const useAuthCardFit = () => useContext(CardFitContext)
+export const AuthCardFitProvider = CardFitContext.Provider
+
 const GLOW_IMG = require('@/assets/brand/hero-glow.png')
 
 function openUrl(url: string) {
@@ -90,7 +95,7 @@ function StoreButton({ icon: Icon, label, url }: { icon: PhosphorIcon; label: st
   )
 }
 
-function FooterLink({ label, url }: { label: string; url: string }) {
+export function FooterLink({ label, url }: { label: string; url: string }) {
   return (
     <Pressable onPress={() => openUrl(url)} accessibilityRole="link" hitSlop={8}>
       {({ hovered }: any) => (

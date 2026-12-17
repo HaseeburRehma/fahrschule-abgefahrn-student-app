@@ -1,6 +1,7 @@
 /**
  * AuthGuard — keeps the navigator mounted and redirects via an effect.
  *   - not signed in            → /(auth)/welcome (first launch) or /(auth)/login
+ *                                (web: '/' itself is the public landing page)
  *   - signed in but on /(auth) → post-auth route (e.g. /account-created) or /(tabs)/home
  *   - signed in at root '/'    → /(tabs)/home
  *   - recovery link            → /reset-password (signed in by the link)
@@ -10,6 +11,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react'
+import { Platform } from 'react-native'
 import { useRouter, useSegments } from 'expo-router'
 import { markRecoveryEvent } from '@/lib/auth/recovery'
 
@@ -70,7 +72,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!ready || onboarded === null) return
     if (!session) {
-      if (!inAuthArea && !PUBLIC_ROUTES.includes(first)) {
+      const webLanding = Platform.OS === 'web' && atRoot
+      if (!inAuthArea && !PUBLIC_ROUTES.includes(first) && !webLanding) {
         router.replace((onboarded ? '/(auth)/login' : '/(auth)/welcome') as any)
       }
     } else if (inAuthArea || atRoot) {
