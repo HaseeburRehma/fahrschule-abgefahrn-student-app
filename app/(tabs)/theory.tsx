@@ -13,7 +13,7 @@ import { CaretRight } from 'phosphor-react-native/src/icons/CaretRight'
 import { Check } from 'phosphor-react-native/src/icons/Check'
 import { LockSimple } from 'phosphor-react-native/src/icons/LockSimple'
 
-import { C, EmptyState, ErrorState, PageHeader, Screen, Skeleton, T, useToast } from '@/components/ds'
+import { C, EmptyState, ErrorState, Grid, PageHeader, Screen, Skeleton, T, useColumns, useToast } from '@/components/ds'
 import { useTranslation } from '@/lib/i18n'
 import { useUser } from '@/lib/user-context'
 import { fetchMyDoneTopics, fetchTheoryPlan, fetchTheoryTopics } from '@/lib/data'
@@ -29,6 +29,7 @@ type TopicState = 'done' | 'current' | 'locked' | 'open'
 
 export default function TheoryScreen() {
   const { t, locale } = useTranslation()
+  const cols = useColumns(400)
   const { profile, session } = useUser()
   const uid: string | null = session?.user?.id ?? null
 
@@ -131,64 +132,80 @@ export default function TheoryScreen() {
     )
   }
 
+  const planCard = (
+    <PlanCard
+      fill={cols > 1}
+      subtitle={
+        nextClass
+          ? t('theory.v2.plan.next', { date: shortDate(new Date(nextClass.starts_at), locale), time: hhmm(new Date(nextClass.starts_at)) })
+          : t('theory.v2.plan.open')
+      }
+      title={t('theory.v2.plan.title')}
+    />
+  )
+  // Progress summary
+  const summaryCard = (
+    <View
+      style={{
+        backgroundColor: C.card,
+        borderWidth: 1,
+        borderColor: C.lineGreen,
+        borderRadius: 18,
+        padding: 18,
+        gap: 12,
+        ...(cols > 1 ? { flex: 1, justifyContent: 'center' as const } : null),
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1, gap: 1 }}>
+          <T variant="titleM">{t('theory.v2.summary', { done: doneCount, total })}</T>
+          <T variant="bodyS" color={C.muted}>
+            {remaining > 0 ? t('theory.v2.remaining', { n: remaining }) : t('theory.v2.allDone')}
+          </T>
+        </View>
+        <T variant="displayL" color={C.brand}>{`${pct}%`}</T>
+      </View>
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: C.surface, overflow: 'visible' }}>
+        {pct > 0 ? (
+          <View
+            style={{
+              width: `${pct}%`,
+              height: 8,
+              borderRadius: 4,
+              backgroundColor: C.brand,
+              shadowColor: C.brand,
+              shadowOpacity: 0.45,
+              shadowRadius: 6,
+              shadowOffset: { width: 0, height: 0 },
+            }}
+          />
+        ) : null}
+      </View>
+    </View>
+  )
+
   return (
-    <Screen tabBar glow={-90} gap={14} contentStyle={{ paddingTop: 6 }} refreshControl={refresh}>
+    <Screen tabBar wide glow={-90} gap={14} contentStyle={{ paddingTop: 6 }} refreshControl={refresh}>
       <PageHeader title={t('theory.v2.title')} subtitle={t('theory.v2.subtitle', { total: total || 14 })} />
 
-      <PlanCard
-        subtitle={
-          nextClass
-            ? t('theory.v2.plan.next', { date: shortDate(new Date(nextClass.starts_at), locale), time: hhmm(new Date(nextClass.starts_at)) })
-            : t('theory.v2.plan.open')
-        }
-        title={t('theory.v2.plan.title')}
-      />
+      {cols > 1 && total > 0 ? (
+        <View style={{ flexDirection: 'row', gap: 14, alignItems: 'stretch' }}>
+          <View style={{ flex: 1, minWidth: 0 }}>{planCard}</View>
+          <View style={{ flex: 1, minWidth: 0 }}>{summaryCard}</View>
+        </View>
+      ) : (
+        planCard
+      )}
 
       {total === 0 ? (
         <EmptyState icon={BookOpen} title={t('theory.v2.empty.title')} body={t('theory.v2.empty.body')} />
       ) : (
         <>
-          {/* Progress summary */}
-          <View
-            style={{
-              backgroundColor: C.card,
-              borderWidth: 1,
-              borderColor: C.lineGreen,
-              borderRadius: 18,
-              padding: 18,
-              gap: 12,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View style={{ flex: 1, gap: 1 }}>
-                <T variant="titleM">{t('theory.v2.summary', { done: doneCount, total })}</T>
-                <T variant="bodyS" color={C.muted}>
-                  {remaining > 0 ? t('theory.v2.remaining', { n: remaining }) : t('theory.v2.allDone')}
-                </T>
-              </View>
-              <T variant="displayL" color={C.brand}>{`${pct}%`}</T>
-            </View>
-            <View style={{ height: 8, borderRadius: 4, backgroundColor: C.surface, overflow: 'visible' }}>
-              {pct > 0 ? (
-                <View
-                  style={{
-                    width: `${pct}%`,
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: C.brand,
-                    shadowColor: C.brand,
-                    shadowOpacity: 0.45,
-                    shadowRadius: 6,
-                    shadowOffset: { width: 0, height: 0 },
-                  }}
-                />
-              ) : null}
-            </View>
-          </View>
+          {cols > 1 ? null : summaryCard}
 
           <T variant="titleM">{t('theory.v2.allTopics')}</T>
 
-          <View style={{ gap: 10 }}>
+          <Grid columns={cols} gap={10}>
             {topics.map((topic) => {
               const st = stateOf(topic)
               return (
@@ -202,7 +219,7 @@ export default function TheoryScreen() {
               />
               )
             })}
-          </View>
+          </Grid>
         </>
       )}
 
@@ -212,7 +229,7 @@ export default function TheoryScreen() {
 }
 
 /** Theorieplan entry point: next lesson at a glance, opens the full plan. */
-function PlanCard({ title, subtitle }: { title: string; subtitle: string }) {
+function PlanCard({ title, subtitle, fill }: { title: string; subtitle: string; fill?: boolean }) {
   return (
     <Pressable
       onPress={() => router.push('/theory/plan' as any)}
@@ -229,6 +246,7 @@ function PlanCard({ title, subtitle }: { title: string; subtitle: string }) {
           borderWidth: 1,
           borderColor: C.lineGreen,
         },
+        fill ? { flex: 1 } : null,
         pressed ? { opacity: 0.85 } : null,
       ]}
     >

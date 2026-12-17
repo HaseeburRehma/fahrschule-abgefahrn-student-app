@@ -16,7 +16,7 @@ import { GraduationCap } from 'phosphor-react-native/src/icons/GraduationCap'
 import { RoadHorizon } from 'phosphor-react-native/src/icons/RoadHorizon'
 import { SteeringWheel } from 'phosphor-react-native/src/icons/SteeringWheel'
 
-import { C, Card, ErrorState, HeroTitle, IconButton, IconTile, LoadingScreenSkeleton, Pill, Screen, T, useToast, PulseRing } from '@/components/ds'
+import { C, Card, ErrorState, Grid, HeroTitle, IconButton, IconTile, LoadingScreenSkeleton, Pill, Screen, T, useColumns, useDesktop, useToast, PulseRing } from '@/components/ds'
 import { ProgressRing } from '@/components/home/progress-ring'
 import { SpecialDrivesSheet } from '@/components/home/special-drives-sheet'
 import { computeJourney, loadTheoryCounts, longDate, shortDate, timeRange, type Journey, type Stage } from '@/components/home/journey'
@@ -36,6 +36,10 @@ export default function Home() {
   const narrow = screenW < 360
   // Below Figma's 390pt frame the 3-up stat tiles get tighter so "Fahrstunden" stays on one line
   const compactStats = screenW < 390
+  // desktop web (sidebar layout): dashboard grid instead of one phone column
+  const desktop = useDesktop()
+  // hero + appointment side by side only when both get enough room (not at 1024 px)
+  const split = useColumns(460) === 2
   const router = useRouter()
   const { profile, session, refreshProfile } = useUser()
   const { unreadCount } = useNotifications()
@@ -147,9 +151,11 @@ export default function Home() {
 
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <T variant="bodyS" color={C.muted}>{t('home.v2.welcome')}</T>
-        <T variant="headingL" numberOfLines={1}>
+      <View style={{ flex: 1, gap: desktop ? 6 : 2 }}>
+        <T variant={desktop ? 'bodyL' : 'bodyS'} color={C.muted}>
+          {desktop ? `${t('home.v2.welcome')} · ${todayLabel(locale)}` : t('home.v2.welcome')}
+        </T>
+        <T variant={desktop ? 'displayL' : 'headingL'} numberOfLines={1}>
           {firstName ? t('home.v2.hello', { name: firstName }) : t('home.v2.helloNoName')}
         </T>
       </View>
@@ -166,7 +172,7 @@ export default function Home() {
   if (loading || error) {
     return (
       // Figma Laden / Verbindungsfehler: plain background, no hero glow
-      <Screen tabBar gap={16} contentStyle={{ paddingTop: 6 }}>
+      <Screen tabBar wide gap={16} contentStyle={{ paddingTop: 6 }}>
         {error ? <ErrorState onRetry={retry} /> : <LoadingScreenSkeleton />}
       </Screen>
     )
@@ -174,9 +180,100 @@ export default function Home() {
 
   const next = nextStep(journey, profile?.theory_passed === true, profile?.practical_passed === true, t, locale)
 
+  const heroCard = (
+    <Card highlight radius={24} padding={desktop ? 24 : 18} onPress={() => router.push('/progress' as any)} style={split ? { flex: 1, gap: 16, justifyContent: 'space-between' } : { gap: 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <HeroTitle size="M" line1={t('home.v2.road1')} line2={t('home.v2.road2')} />
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: narrow ? 12 : 16 }}>
+        {/* small phones (< 360pt): smaller ring so "Theorieprüfung" never breaks mid-word */}
+        <ProgressRing percent={journey.percent} size={desktop ? 112 : narrow ? 66 : 84} stroke={desktop ? 10 : narrow ? 7 : 8} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <T variant="caption" color={C.brand}>{t('home.v2.nextStep').toUpperCase()}</T>
+          <T variant={desktop ? 'headingL' : 'headingM'}>{next.title}</T>
+          {next.body ? <T variant="bodyS" color={C.muted}>{next.body}</T> : null}
+        </View>
+      </View>
+      <JourneyStepper stages={journey.stages.slice(0, 6)} labels={desktop ? (k) => t(`progress.v2.stage.${k}`) : undefined} />
+    </Card>
+  )
+  const statTiles = (
+    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'stretch', flex: split ? 1 : undefined }}>
+      <StatTile
+        icon={BookOpen}
+        value={`${journey.theoryDone}/${journey.theoryTotal}`}
+        label={t('home.v2.stat.theory')}
+        onPress={() => router.push('/theory' as any)}
+        compact={compactStats}
+      />
+      <StatTile
+        icon={SteeringWheel}
+        value={String(journey.lessons)}
+        label={t('home.v2.stat.lessons')}
+        onPress={() => router.push('/progress' as any)}
+        compact={compactStats}
+      />
+      <StatTile
+        icon={RoadHorizon}
+        value={`${journey.specialDone}/3`}
+        label={t('home.v2.stat.special')}
+        onPress={() => setSheet(true)}
+        compact={compactStats}
+      />
+    </View>
+  )
+  const apptCard = (
+    <Card
+      radius={24}
+      padding={18}
+      style={{ gap: 14 }}
+      onPress={() => router.push((nextAppt ? `/appointment/${nextAppt.id}` : '/booking') as any)}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <T variant="titleM" numberOfLines={1} style={{ flexShrink: 1 }}>{t('home.v2.nextAppt')}</T>
+        {nextAppt?.status === 'requested' ? <Pill label={t('home.v2.requested')} tone="amber" /> : null}
+        <View style={{ flex: 1 }} />
+        <Pressable onPress={() => router.push('/schedule' as any)} hitSlop={14} accessibilityRole="link" accessibilityLabel={`${t('home.v2.all')} – ${t('home.v2.nextAppt')}`}>
+          <T variant="labelM" color={C.brand}>{t('home.v2.all')}</T>
+        </Pressable>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <IconTile icon={nextAppt ? SteeringWheel : CalendarDots} size={48} iconSize={24} radius={14} />
+        <View style={{ flex: 1, gap: 3 }}>
+          {nextAppt ? (
+            <>
+              <T variant="titleM" numberOfLines={1}>
+                {lessonHeading(nextAppt, t, locale)}
+              </T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <CalendarDots size={15} color={C.muted} />
+                  <T variant="bodyS" color={C.muted}>{shortDate(nextAppt.starts_at, locale)}</T>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Clock size={15} color={C.muted} />
+                  <T variant="bodyS" color={C.muted}>{timeRange(nextAppt.starts_at, nextAppt.ends_at)}</T>
+                </View>
+              </View>
+            </>
+          ) : (
+            <>
+              <T variant="titleM">{t('home.v2.noAppt')}</T>
+              <T variant="bodyS" color={C.muted}>{t('home.v2.noApptBody')}</T>
+            </>
+          )}
+        </View>
+        <CaretRight size={22} color={C.dim} />
+      </View>
+    </Card>
+  )
+
   return (
     <Screen
       glow={-60}
+      wide
       tabBar
       gap={16}
       contentStyle={{ paddingTop: 6 }}
@@ -184,127 +281,50 @@ export default function Home() {
     >
       {header}
 
-      {/* Hero: Deine Strecke */}
-      <Card highlight radius={24} padding={18} onPress={() => router.push('/progress' as any)} style={{ gap: 16 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <HeroTitle size="M" line1={t('home.v2.road1')} line2={t('home.v2.road2')} />
+      {split ? (
+        <View style={{ flexDirection: 'row', gap: 16, alignItems: 'stretch' }}>
+          <View style={{ flex: 1.8, minWidth: 0 }}>{heroCard}</View>
+          <View style={{ flex: 1, minWidth: 0, gap: 16 }}>
+            {apptCard}
+            {statTiles}
           </View>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: narrow ? 12 : 16 }}>
-          {/* small phones (< 360pt): smaller ring so "Theorieprüfung" never breaks mid-word */}
-          <ProgressRing percent={journey.percent} size={narrow ? 66 : 84} stroke={narrow ? 7 : 8} />
-          <View style={{ flex: 1, gap: 4 }}>
-            <T variant="caption" color={C.brand}>{t('home.v2.nextStep').toUpperCase()}</T>
-            <T variant="headingM">{next.title}</T>
-            {next.body ? <T variant="bodyS" color={C.muted}>{next.body}</T> : null}
-          </View>
-        </View>
-        <JourneyStepper stages={journey.stages.slice(0, 6)} />
-      </Card>
-
-      {/* Stat tiles */}
-      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'stretch' }}>
-        <StatTile
-          icon={BookOpen}
-          value={`${journey.theoryDone}/${journey.theoryTotal}`}
-          label={t('home.v2.stat.theory')}
-          onPress={() => router.push('/theory' as any)}
-          compact={compactStats}
-        />
-        <StatTile
-          icon={SteeringWheel}
-          value={String(journey.lessons)}
-          label={t('home.v2.stat.lessons')}
-          onPress={() => router.push('/progress' as any)}
-          compact={compactStats}
-        />
-        <StatTile
-          icon={RoadHorizon}
-          value={`${journey.specialDone}/3`}
-          label={t('home.v2.stat.special')}
-          onPress={() => setSheet(true)}
-          compact={compactStats}
-        />
-      </View>
-
-      {/* Nächster Termin */}
-      <Card
-        radius={24}
-        padding={18}
-        style={{ gap: 14 }}
-        onPress={() => router.push((nextAppt ? `/appointment/${nextAppt.id}` : '/booking') as any)}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <T variant="titleM" numberOfLines={1} style={{ flexShrink: 1 }}>{t('home.v2.nextAppt')}</T>
-          {nextAppt?.status === 'requested' ? <Pill label={t('home.v2.requested')} tone="amber" /> : null}
-          <View style={{ flex: 1 }} />
-          <Pressable onPress={() => router.push('/schedule' as any)} hitSlop={14} accessibilityRole="link" accessibilityLabel={`${t('home.v2.all')} – ${t('home.v2.nextAppt')}`}>
-            <T variant="labelM" color={C.brand}>{t('home.v2.all')}</T>
-          </Pressable>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <IconTile icon={nextAppt ? SteeringWheel : CalendarDots} size={48} iconSize={24} radius={14} />
-          <View style={{ flex: 1, gap: 3 }}>
-            {nextAppt ? (
-              <>
-                <T variant="titleM" numberOfLines={1}>
-                  {lessonHeading(nextAppt, t, locale)}
-                </T>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <CalendarDots size={15} color={C.muted} />
-                    <T variant="bodyS" color={C.muted}>{shortDate(nextAppt.starts_at, locale)}</T>
-                  </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Clock size={15} color={C.muted} />
-                    <T variant="bodyS" color={C.muted}>{timeRange(nextAppt.starts_at, nextAppt.ends_at)}</T>
-                  </View>
-                </View>
-              </>
-            ) : (
-              <>
-                <T variant="titleM">{t('home.v2.noAppt')}</T>
-                <T variant="bodyS" color={C.muted}>{t('home.v2.noApptBody')}</T>
-              </>
-            )}
-          </View>
-          <CaretRight size={22} color={C.dim} />
-        </View>
-      </Card>
+      ) : (
+        <>
+          {heroCard}
+          {statTiles}
+          {apptCard}
+        </>
+      )}
 
       {/* Schnellzugriff */}
       <T variant="titleM">{t('home.v2.quick')}</T>
-      <View style={{ gap: 10 }}>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <QuickTile
-            icon={BookOpen}
-            title={t('home.v2.quick.theory')}
-            body={t('home.v2.quick.theoryBody', { done: journey.theoryDone, total: journey.theoryTotal })}
-            onPress={() => router.push('/theory' as any)}
-          />
-          <QuickTile
-            icon={GraduationCap}
-            title={t('home.v2.quick.exams')}
-            body={t('home.v2.quick.examsBody')}
-            onPress={() => router.push('/exams' as any)}
-          />
-        </View>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <QuickTile
-            icon={FileText}
-            title={t('home.v2.quick.docs')}
-            body={t('home.v2.quick.docsBody')}
-            onPress={() => router.push('/documents' as any)}
-          />
-          <QuickTile
-            icon={ChatCircleDots}
-            title={t('home.v2.quick.chat')}
-            body={t('home.v2.quick.chatBody')}
-            onPress={() => router.push('/chat' as any)}
-          />
-        </View>
-      </View>
+      <Grid columns={desktop ? 4 : 2} gap={desktop ? 14 : 10}>
+        <QuickTile
+          icon={BookOpen}
+          title={t('home.v2.quick.theory')}
+          body={t('home.v2.quick.theoryBody', { done: journey.theoryDone, total: journey.theoryTotal })}
+          onPress={() => router.push('/theory' as any)}
+        />
+        <QuickTile
+          icon={GraduationCap}
+          title={t('home.v2.quick.exams')}
+          body={t('home.v2.quick.examsBody')}
+          onPress={() => router.push('/exams' as any)}
+        />
+        <QuickTile
+          icon={FileText}
+          title={t('home.v2.quick.docs')}
+          body={t('home.v2.quick.docsBody')}
+          onPress={() => router.push('/documents' as any)}
+        />
+        <QuickTile
+          icon={ChatCircleDots}
+          title={t('home.v2.quick.chat')}
+          body={t('home.v2.quick.chatBody')}
+          onPress={() => router.push('/chat' as any)}
+        />
+      </Grid>
 
       <SpecialDrivesSheet visible={sheet} onClose={() => setSheet(false)} />
     </Screen>
@@ -312,6 +332,11 @@ export default function Home() {
 }
 
 /* ------------------------------------------------------------------ helpers */
+
+/** "Mittwoch, 16. Dezember" — the date next to the desktop greeting. */
+function todayLabel(locale: 'de' | 'en'): string {
+  return new Date().toLocaleDateString(locale === 'de' ? 'de-DE' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+}
 
 function nextStep(
   j: Journey,
@@ -347,7 +372,7 @@ function nextStep(
 }
 
 /** Compact 6-node stepper at the bottom of the hero card. */
-function JourneyStepper({ stages: raw }: { stages: Stage[] }) {
+function JourneyStepper({ stages: raw, labels }: { stages: Stage[]; labels?: (key: Stage['key']) => string }) {
   // Linear like Figma: done stages stay done, the first open one is "current",
   // everything after it is upcoming (theory + lessons can both be active in the
   // Fortschritt timeline, but this compact track shows a single next step).
@@ -356,6 +381,26 @@ function JourneyStepper({ stages: raw }: { stages: Stage[] }) {
     s.state === 'done' ? s : { ...s, state: (i === firstOpen ? 'current' : 'upcoming') as Stage['state'] },
   )
   const reached = (s: Stage) => s.state === 'done' || s.state === 'current'
+  const segment = (a?: Stage, b?: Stage) => (a && b && reached(a) && reached(b) ? C.brand : C.surface)
+  if (labels) {
+    // Desktop: one column per stage (dot on the track, name underneath) so labels sit under their dots.
+    return (
+      <View style={{ flexDirection: 'row' }}>
+        {stages.map((s, i) => (
+          <View key={s.key} style={{ flex: 1, alignItems: 'center', gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' }}>
+              <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i === 0 ? 'transparent' : segment(stages[i - 1], s) }} />
+              <StepDot state={s.state} />
+              <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i === stages.length - 1 ? 'transparent' : segment(s, stages[i + 1]) }} />
+            </View>
+            <T variant="caption" color={s.state === 'upcoming' ? C.dim : C.muted} style={{ textAlign: 'center', fontSize: 11, letterSpacing: 0 }} numberOfLines={2}>
+              {labels(s.key)}
+            </T>
+          </View>
+        ))}
+      </View>
+    )
+  }
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       {stages.map((s, i) => (

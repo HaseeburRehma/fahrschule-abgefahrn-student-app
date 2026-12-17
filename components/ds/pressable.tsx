@@ -20,22 +20,32 @@ import {
  * Pressable typings; it isn't in plain React Native's type, so build the object
  * outside the call (no excess-property check) to type-check in both setups.
  */
-function pressState(pressed: boolean) {
-  const state = { pressed, hovered: false }
+function pressState(pressed: boolean, hovered: boolean) {
+  const state = { pressed, hovered }
   return state
 }
 
 export const Pressable = forwardRef<View, PressableProps>(function Pressable(
-  { style, onPressIn, onPressOut, ...rest },
+  { style, onPressIn, onPressOut, onHoverIn, onHoverOut, ...rest },
   ref,
 ) {
   const [pressed, setPressed] = useState(false)
+  // web: mouse hover (desktop cards light up); never fires on touch devices
+  const [hovered, setHovered] = useState(false)
   const dynamic = typeof style === 'function'
   return (
     <RNPressable
       ref={ref}
       {...rest}
-      style={dynamic ? style(pressState(pressed)) : style}
+      style={dynamic ? style(pressState(pressed, hovered)) : style}
+      onHoverIn={(e) => {
+        if (dynamic) setHovered(true)
+        onHoverIn?.(e)
+      }}
+      onHoverOut={(e) => {
+        if (dynamic) setHovered(false)
+        onHoverOut?.(e)
+      }}
       onPressIn={(e: GestureResponderEvent) => {
         if (dynamic) setPressed(true)
         onPressIn?.(e)

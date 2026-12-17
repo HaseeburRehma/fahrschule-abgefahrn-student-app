@@ -19,6 +19,7 @@ import { House } from 'phosphor-react-native/src/icons/House'
 import { User } from 'phosphor-react-native/src/icons/User'
 
 import { C, GLOW } from './tokens'
+import { useDesktop } from './desktop'
 import { T } from './primitives'
 import { useT } from '@/lib/i18n'
 import { useUser } from '@/lib/user-context'
@@ -37,6 +38,8 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   const t = useT()
   const { isAdmin } = useUser()
   const unread = useChatUnread()
+  // desktop web: the sidebar (components/student-sidebar.tsx) replaces the bottom bar
+  const desktop = useDesktop()
   const chatButton = (
     <Pressable
       key="chat"
@@ -72,6 +75,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
       </T>
     </Pressable>
   )
+  if (desktop) return null
   return (
     <View style={[{ backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line, paddingBottom: Math.max(insets.bottom - 6, 6) }, GLOW.nav]}>
       <View style={{ height: 60, flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingBottom: 6, paddingHorizontal: 6 }}>

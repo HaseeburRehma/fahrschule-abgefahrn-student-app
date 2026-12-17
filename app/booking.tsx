@@ -9,7 +9,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ScrollView, View, useWindowDimensions } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { Pressable } from '@/components/ds/pressable'
 import { router, useLocalSearchParams } from 'expo-router'
 import type { Icon as PhosphorIcon } from 'phosphor-react-native'
@@ -29,6 +29,8 @@ import {
   Skeleton,
   T,
   TopBar,
+  useAppWidth,
+  useDesktop,
   useToast,
 } from '@/components/ds'
 import { RequestSentSheet } from '@/components/schedule/request-sent-sheet'
@@ -75,9 +77,10 @@ export default function Booking() {
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
   const guard = useRequestGuard()
-  // content width: window (capped by the 672px web column) minus the 20px gutters
-  const { width: winW } = useWindowDimensions()
-  const width = Math.min(winW, 672) - 40
+  // content width minus the 20px gutters (web: the app column, or the desktop page column)
+  const width = useAppWidth() - 40
+  // desktop web: a mouse can't swipe the date row, so all 14 days wrap into two rows of 7
+  const desktop = useDesktop()
   const [sent, setSent] = useState<{ title: string; when: string; confirmed: boolean; icon: PhosphorIcon } | null>(null)
 
   const load = useCallback(async () => {
@@ -226,6 +229,24 @@ export default function Booking() {
   const header = <TopBar title={t('booking.v2.title')} />
   const ready = !loading && !netError
 
+  const dayChips = days.map((d) => {
+    const allPast = !optionsFor(d.key, d.date).some((o) => !o.disabled)
+    return (
+      <DateChip
+        key={d.key}
+        width={dateChipW}
+        weekday={weekdayShort(d.date, locale)}
+        day={String(d.date.getDate())}
+        selected={d.key === day}
+        disabled={allPast}
+        onPress={() => {
+          setDay(d.key)
+          setPick(null)
+        }}
+      />
+    )
+  })
+
   return (
     <Screen
       header={header}
@@ -293,30 +314,18 @@ export default function Booking() {
               {selectedDay ? <T variant="labelM" color={C.muted}>{monthYear(selectedDay, locale)}</T> : null}
             </View>
             {width ? (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={{ marginHorizontal: -20, marginVertical: -8 }}
-                contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingVertical: 8 }}
-              >
-                {days.map((d) => {
-                  const allPast = !optionsFor(d.key, d.date).some((o) => !o.disabled)
-                  return (
-                    <DateChip
-                      key={d.key}
-                      width={dateChipW}
-                      weekday={weekdayShort(d.date, locale)}
-                      day={String(d.date.getDate())}
-                      selected={d.key === day}
-                      disabled={allPast}
-                      onPress={() => {
-                        setDay(d.key)
-                        setPick(null)
-                      }}
-                    />
-                  )
-                })}
-              </ScrollView>
+              desktop ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{dayChips}</View>
+              ) : (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={{ marginHorizontal: -20, marginVertical: -8 }}
+                  contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingVertical: 8 }}
+                >
+                  {dayChips}
+                </ScrollView>
+              )
             ) : null}
           </View>
 
