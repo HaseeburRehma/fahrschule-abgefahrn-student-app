@@ -81,7 +81,8 @@ function routeForNotification(
   router: ReturnType<typeof useRouter>,
 ) {
   const type = data?.type
-  if (typeof data?.appointment_id === 'string' && data.appointment_id) router.push(`/appointment/${data.appointment_id}` as any)
+  if (typeof data?.route === 'string' && data.route.startsWith('/') && !data.route.startsWith('//')) router.push(data.route as any)
+  else if (typeof data?.appointment_id === 'string' && data.appointment_id) router.push(`/appointment/${data.appointment_id}` as any)
   else if (type === 'schedule') router.push('/(tabs)/schedule')
   else if (type === 'theory') router.push('/(tabs)/theory')
   else if (type === 'exam') router.push('/exams' as any)
